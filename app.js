@@ -108,7 +108,10 @@ function renderCalendar(races,results){
   byRound.get(n).push(r);
  }
  const rounds=[...byRound.keys()].sort((a,b)=>a-b);
- const next=rounds.find(n=>byRound.get(n).some(r=>r.status!=='official'))??null;
+ const nowParts=new Intl.DateTimeFormat('en-US',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const part=t=>nowParts.find(p=>p.type===t)?.value;
+ const today=part('year')+'-'+part('month')+'-'+part('day');
+ const next=rounds.find(n=>byRound.get(n).some(r=>r.race_date&&String(r.race_date).slice(0,10)>=today&&r.status!=='official'))??null;
  const completed=rounds.filter(n=>byRound.get(n).every(r=>r.status==='official')).length;
  $('#calendar-summary').textContent=`${rounds.length} ROUND · ${completed} CONCLUSI`;
  const circuitFor=rr=>rr.some(r=>Number(r.round_number)===6)?'Mystery GP · Brasile / Canada':rr.find(r=>r.circuit)?.circuit||'Circuito da definire';
