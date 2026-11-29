@@ -14,7 +14,7 @@ function decorateTimes(){
   const input=document.createElement('input');input.type='text';input.dataset.field='time_display';input.maxLength=32;
   input.placeholder=i===0?'1:32:45.678':'+5.432 / +1 giro';input.value=row.time_display||'';
   input.disabled=row.status!=='classified';input.title=formatHint(row,i);input.setAttribute('aria-label',formatHint(row,i));
-  input.addEventListener('input',()=>{row.time_display=input.value});
+  input.addEventListener('input',()=>{row.time_display=input.value});input.addEventListener('blur',()=>{input.value=input.value.replace(/,/g,'.');row.time_display=input.value});
   label.appendChild(input);extra.appendChild(label);
  });
 }
@@ -27,7 +27,7 @@ if(typeof request==='function'){
  request=function(path,options){if(path==='/rest/v1/rpc/hydra406_save_race'){
   const payload=JSON.parse(options.body);payload.p_rows=payload.p_rows.map(r=>{
    const entry=editorRows.find(x=>String(x.driver_id)===String(r.driver_id));
-   return {...r,time_display:entry?.time_display?.trim()||null};
+   return {...r,time_display:entry?.time_display?.trim().replace(/,/g,'.')||null};
   });
   for(const r of payload.p_rows){let t=r.time_display;if(!t)continue;if(r.status==='classified'&&Number(r.finishing_position)===1&&/^\d+:[0-5]\d\.\d{3}$/.test(t)){t='0:'+t;r.time_display=t;const entry=editorRows.find(x=>String(x.driver_id)===String(r.driver_id));if(entry)entry.time_display=t;}
    const valid=r.status==='classified'&&(Number(r.finishing_position)===1?/^\d+:[0-5]\d:[0-5]\d\.\d{3}$/.test(t):/^\+(?:\d+:[0-5]\d\.\d{3}|\d+\.\d{3}|[1-9]\d* gir[oi])$/.test(t));
