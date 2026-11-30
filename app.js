@@ -206,11 +206,11 @@ function renderCalendar(races,results){
    :`<p class="calendar-no-results">${r.status==='official'?'Risultati non disponibili.':'Risultati disponibili dopo l’ufficializzazione della gara.'}</p>`;
   return `<article class="calendar-result-panel"${r.status==='official'&&rows.length?` data-calendar-times-race="${esc(r.id)}"`:''}><div class="calendar-result-head"><h4>LEGA ${l}</h4><span>${esc(calendarDate(r.race_date))}</span></div><p class="calendar-result-state">${esc(calendarStatus(r))}</p>${body}</article>`;
  }).join('');
- detail.innerHTML=`<div class="calendar-detail-title"><div><span class="calendar-kicker">RACE REPORT · ROUND ${String(calendarSelectedRound).padStart(2,'0')}</span><h3>${esc(circuitFor(rr))}</h3></div><button type="button" id="calendar-close" aria-label="Chiudi dettagli">✕</button></div><div class="calendar-mobile-league-tabs" role="tablist" aria-label="Seleziona lega"><button type="button" class="selected" data-calendar-result-league="A" aria-selected="true">LEGA A</button><button type="button" data-calendar-result-league="B" aria-selected="false">LEGA B</button></div><div class="calendar-results-grid">${panels}</div>`;
+ detail.innerHTML=`<div class="calendar-detail-title"><div><span class="calendar-kicker">RACE REPORT · ROUND ${String(calendarSelectedRound).padStart(2,'0')}</span><h3>${esc(circuitFor(rr))}</h3></div><button type="button" id="calendar-close" aria-label="Chiudi dettagli">✕</button></div><div class="calendar-league-tabs" role="tablist" aria-label="Seleziona lega"><button type="button" class="selected" data-calendar-result-league="A" aria-selected="true">LEGA A</button><button type="button" data-calendar-result-league="B" aria-selected="false">LEGA B</button></div><div class="calendar-results-grid">${panels}</div>`;
  detail.querySelectorAll('[data-calendar-times-race]').forEach(loadCalendarRaceTimes);
  const setResultLeague=league=>{
   detail.querySelectorAll('[data-calendar-result-league]').forEach(b=>{const active=b.dataset.calendarResultLeague===league;b.classList.toggle('selected',active);b.setAttribute('aria-selected',String(active));});
-  detail.querySelectorAll('.calendar-result-panel').forEach((panel,i)=>panel.classList.toggle('calendar-result-mobile-hidden',(['A','B'][i]!==league)));
+  detail.querySelectorAll('.calendar-result-panel').forEach((panel,i)=>panel.classList.toggle('calendar-result-hidden',(['A','B'][i]!==league)));
  };
  detail.querySelectorAll('[data-calendar-result-league]').forEach(b=>b.addEventListener('click',()=>setResultLeague(b.dataset.calendarResultLeague)));
  setResultLeague('A');

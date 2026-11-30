@@ -69,7 +69,7 @@
 .calendar-detail-title{display:flex;align-items:start;justify-content:space-between;gap:15px;margin-bottom:18px}
 .calendar-detail-title h3{font:800 33px 'Barlow Condensed',sans-serif;text-transform:uppercase;margin:5px 0 0}
 #calendar-close{border:1px solid #42636a;background:#172e38;color:white;border-radius:8px;padding:10px 14px;cursor:pointer}
-.calendar-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.calendar-results-grid{display:block}
 .calendar-result-panel{min-width:0;border:1px solid #2c4c55;background:#102734;border-radius:11px;padding:15px}
 .calendar-result-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .calendar-result-head h4{font:800 24px 'Barlow Condensed',sans-serif;color:#d4b474;margin:0}
@@ -405,7 +405,11 @@
 @media(max-width:380px){#calendar .calendar-card-top>span:first-child{font-size:12px!important}#calendar .calendar-card-badge{font-size:8px!important}}
 
 /* 4.1.7 – Race Report mobile, desktop untouched */
-.calendar-mobile-results,.calendar-mobile-league-tabs{display:none}
+.calendar-mobile-results{display:none}
+#calendar-detail .calendar-league-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+#calendar-detail .calendar-league-tabs button{padding:13px;border-radius:9px;border:1px solid #38516b;background:#152b40;color:#f4f6fa;font-weight:800}
+#calendar-detail .calendar-league-tabs button.selected{background:#d4b474;color:#07111e;border-color:#d4b474}
+#calendar-detail .calendar-result-panel.calendar-result-hidden{display:none!important}
 @media(max-width:760px){
  body.calendar-report-open{overflow:hidden}
  body.calendar-report-open .mobile-bottom-nav{display:none!important}
@@ -414,12 +418,7 @@
  #calendar-detail .calendar-detail-title h3{font-size:clamp(23px,6vw,30px)!important;line-height:1.08;margin-top:4px}
  #calendar-detail .calendar-kicker{font-size:11px}
  #calendar-close{min-width:44px;min-height:44px;flex-shrink:0;font-size:20px}
- #calendar-detail .calendar-mobile-league-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
- #calendar-detail .calendar-mobile-league-tabs button{padding:13px;border-radius:9px;border:1px solid #38516b;background:#152b40;color:#f4f6fa;font-weight:800}
- #calendar-detail .calendar-mobile-league-tabs button.selected{background:#d4b474;color:#07111e;border-color:#d4b474}
- #calendar-detail .calendar-results-grid{display:block!important}
  #calendar-detail .calendar-result-panel{padding:12px!important;border-radius:11px}
- #calendar-detail .calendar-result-panel.calendar-result-mobile-hidden{display:none!important}
  #calendar-detail .calendar-result-head h4{font-size:21px}
  #calendar-detail .calendar-results-scroll{display:none!important}
  #calendar-detail .calendar-mobile-results{display:block}
