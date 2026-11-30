@@ -457,10 +457,10 @@
 .hydra-countdown strong{font-size:18px;letter-spacing:.4px;color:var(--goldlight);white-space:nowrap}
 .hydra-countdown small{font-size:10px;color:var(--muted)}
 .hydra-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:9px;margin:13px 0 18px}
-.hydra-podium-place{grid-row:1;min-width:0;min-height:108px;text-align:center;padding:12px 6px;background:linear-gradient(160deg,#18314a,#0b1d2e);border:1px solid #476077;border-block-end:3px solid var(--team-accent,#476077);border-radius:10px;display:flex;flex-direction:column;gap:5px;justify-content:center}
+.hydra-podium-place{grid-row:1;min-width:0;min-height:108px;text-align:center;padding:12px 6px;background:linear-gradient(160deg,#18314a,#0b1d2e);border:1px solid #476077;border-block-end-width:3px;border-radius:10px;display:flex;flex-direction:column;gap:5px;justify-content:center}
 .hydra-podium-1{grid-column:2;min-height:132px;border-color:var(--gold);background:linear-gradient(150deg,#3b3529,#102236)}
-.hydra-podium-2{grid-column:1;min-height:118px}
-.hydra-podium-3{grid-column:3}
+.hydra-podium-2{grid-column:1;min-height:118px;border-color:#b9c5d2}
+.hydra-podium-3{grid-column:3;border-color:#bd865c}
 .hydra-podium-heading{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
 .hydra-podium-medal{flex:none;font-size:clamp(15px,3vw,24px)}
 .hydra-podium-place strong{min-width:0;font-size:clamp(11px,2.4vw,16px);overflow-wrap:anywhere}
