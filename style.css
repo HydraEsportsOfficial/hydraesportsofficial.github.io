@@ -670,3 +670,6 @@ body {
 .calendar-mobile-driver .calendar-team-label .team-mini-logo{width:34px;height:20px}
 .calendar-fastest-lap{display:inline-block;margin-inline-start:.3em}
 .calendar-fastest-lap::before{content:"⚡"}
+
+.calendar-mobile-driver{border-inline-start:3px solid var(--team-accent,transparent);padding-inline-start:8px}
+.calendar-mobile-driver .calendar-team-label .team-mini-logo{border-inline-start:0!important;padding-inline:0!important}
