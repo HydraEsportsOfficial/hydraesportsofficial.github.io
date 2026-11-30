@@ -662,7 +662,7 @@ body {
 .next-race .hydra-countdown-label,.next-race .hydra-countdown strong,.next-race .hydra-countdown small{display:block;line-height:1.35}
 
 .calendar-team-mark{display:inline-flex;vertical-align:middle;max-width:100%}
-.calendar-team-mark .team-mini-logo{width:58px;min-width:0;height:26px;border:0!important;padding:0!important}
+.calendar-team-mark .team-mini-logo{width:58px;min-width:0;height:26px;border:0!important;border-inline-start:3px solid var(--team-accent,var(--gold))!important;padding:0 4px!important}
 .hydra-podium-team .calendar-team-mark .team-mini-logo{width:72px;height:36px}
 
 .calendar-team-label{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
