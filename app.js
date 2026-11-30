@@ -15,6 +15,14 @@ async function request(path,opts={}){const headers={'apikey':PUBLIC_KEY,'Content
 async function load(){try{await Promise.all(tables.map(async t=>data[t]=await request(`/rest/v1/${t}?select=*&order=${t==='hydra_team_power_units'?'team_id.asc,slot.asc':t==='hydra_attendance'?'race_id.asc,driver_id.asc':t==='hydra_attendance_settings'?'race_id.asc':'id.asc'}`)));render();renderAttendance();if(token){renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}}catch(e){console.error(e);if($('#stat-drivers')) $('#stat-drivers').textContent='!';$('#standings-table').innerHTML=`<p class="empty">Impossibile caricare i dati: ${esc(e.message)}</p>`}}
 function grid(head,rows){if(!rows.length)return '<p class="empty">Nessun dato ancora pubblicato.</p>';return `<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function hydraTeamColor(name){const n=String(name||'').toLowerCase();if(n.includes('ferrari'))return '#e8002d';if(n.includes('mclaren'))return '#ff8700';if(n.includes('mercedes'))return '#8ce0d4';if(n.includes('red bull')&&!n.includes('racing bulls'))return '#3671c6';if(n.includes('racing bulls'))return '#5a9ce4';if(n.includes('williams'))return '#00a3e0';if(n.includes('aston martin'))return '#229971';if(n.includes('alpine'))return '#f39ac5';if(n.includes('haas'))return '#d9dce2';if(n.includes('audi'))return '#f04d55';if(n.includes('cadillac'))return '#a78bfa';return '#d4b474'}
+const calendarFastLapIcon = '<span class="calendar-fastest-lap" role="img" aria-label="Giro veloce" title="Giro veloce"></span>';
+
+function calendarTeamLabel(team){
+ if(!team)return '—';
+ if(!hydraTeamLogo(team.name))return esc(team.name);
+ return `<span class="calendar-team-label"><span aria-hidden="true">${calendarTeamMark(team)}</span><span>${esc(team.name)}</span></span>`;
+}
+
 function calendarTeamMark(team){
  const name=team?.name||'—';
  if(!hydraTeamLogo(name))return esc(name);
@@ -155,12 +163,11 @@ function renderCalendar(races,results){
     ||String(driversById.get(String(a.driver_id))?.gamertag||'').localeCompare(String(driversById.get(String(b.driver_id))?.gamertag||''),'it'));
   if(r.status==='scheduled')return calendarAttendancePanel(r);
   const body=r.status==='official'&&rows.length
-   ?`<div class="calendar-results-scroll"><table><thead><tr><th>POS</th><th>PILOTA</th><th>SCUDERIA</th><th>Q</th><th>GV</th><th>PEN. SEC</th><th>PEN. COIN</th><th>PT</th></tr></thead><tbody>${rows.map(x=>{
+   ?`<div class="calendar-results-scroll"><table><thead><tr><th>POS</th><th>PILOTA</th><th>SCUDERIA</th><th>Q</th><th>PEN. SEC</th><th>PEN. COIN</th><th>PT</th></tr></thead><tbody>${rows.map(x=>{
     const d=driversById.get(String(x.driver_id)),t=teamsById.get(String(x.team_id??d?.team_id));
-    return `<tr><td>${esc(x.finishing_position??'—')}${x.status==='dnf'?' <small>RIT</small>':''}</td><td>${esc(d?.gamertag||'—')}</td><td data-team-name="${esc(t?.name||'—')}">${calendarTeamMark(t)}</td><td>${esc(x.qualifying_position??'—')}</td><td>${x.fastest_lap?'⚡':'—'}</td><td>${esc(x.penalty_seconds??'—')}</td><td>${esc(x.penalty_coin??'—')}</td><td>${esc(x.points??0)}</td></tr>`;
-   }).join('')}</tbody></table></div><div class="calendar-mobile-results">${rows.map(x=>{const d=driversById.get(String(x.driver_id)),t=teamsById.get(String(x.team_id??d?.team_id));return `<div class="calendar-mobile-result"><span class="calendar-mobile-pos">${esc(x.finishing_position??'—')}</span><div class="calendar-mobile-driver"><strong>${esc(d?.gamertag||'—')}</strong>${calendarTeamMark(t)}</div><div class="calendar-mobile-pts"><strong>${esc(x.points??0)}</strong><small>PT</small></div><details class="calendar-mobile-extra"><summary>Dettagli gara</summary><dl class="calendar-mobile-metrics">
+    return `<tr><td>${esc(x.finishing_position??'—')}${x.status==='dnf'?' <small>RIT</small>':''}</td><td>${esc(d?.gamertag||'—')}${x.fastest_lap?calendarFastLapIcon:''}</td><td data-team-name="${esc(t?.name||'—')}">${calendarTeamLabel(t)}</td><td>${esc(x.qualifying_position??'—')}</td><td>${esc(x.penalty_seconds??'—')}</td><td>${esc(x.penalty_coin??'—')}</td><td>${esc(x.points??0)}</td></tr>`;
+   }).join('')}</tbody></table></div><div class="calendar-mobile-results">${rows.map(x=>{const d=driversById.get(String(x.driver_id)),t=teamsById.get(String(x.team_id??d?.team_id));return `<div class="calendar-mobile-result"><span class="calendar-mobile-pos">${esc(x.finishing_position??'—')}</span><div class="calendar-mobile-driver"><strong>${esc(d?.gamertag||'—')}${x.fastest_lap?calendarFastLapIcon:''}</strong>${calendarTeamLabel(t)}</div><div class="calendar-mobile-pts"><strong>${esc(x.points??0)}</strong><small>PT</small></div><details class="calendar-mobile-extra"><summary>Dettagli gara</summary><dl class="calendar-mobile-metrics">
     <div><dt>Pos. in qualifica</dt><dd>${esc(x.qualifying_position??'—')}</dd></div>
-    <div><dt>Giro veloce</dt><dd>${x.fastest_lap?'Sì':'No'}</dd></div>
     ${Number(x.penalty_seconds)?`<div><dt>Penalità tempo</dt><dd>${esc(x.penalty_seconds)} s</dd></div>`:''}
     ${Number(x.penalty_coin)?`<div><dt>Penalità COIN</dt><dd>${esc(x.penalty_coin)}</dd></div>`:''}
    </dl>${x.status==='dnf'?'<p class="calendar-mobile-retired">Ritirato</p>':''}</details></div>`}).join('')}</div>`

@@ -664,3 +664,9 @@ body {
 .calendar-team-mark{display:inline-flex;vertical-align:middle;max-width:100%}
 .calendar-team-mark .team-mini-logo{width:58px;min-width:0;height:26px;border:0!important;padding:0!important}
 .hydra-podium-team .calendar-team-mark .team-mini-logo{width:72px;height:36px}
+
+.calendar-team-label{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.calendar-mobile-driver .calendar-team-label{margin-top:3px;color:#a6b4c6;font-size:11px;line-height:1.4}
+.calendar-mobile-driver .calendar-team-label .team-mini-logo{width:34px;height:20px}
+.calendar-fastest-lap{display:inline-block;margin-inline-start:.3em}
+.calendar-fastest-lap::before{content:"⚡"}
