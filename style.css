@@ -456,11 +456,16 @@
 .hydra-countdown-label{font-size:10px;font-weight:800;letter-spacing:1px;color:var(--goldlight)}
 .hydra-countdown strong{font-size:18px;letter-spacing:.4px;color:var(--goldlight);white-space:nowrap}
 .hydra-countdown small{font-size:10px;color:var(--muted)}
-.hydra-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:13px 0 18px}
-.hydra-podium-place{min-width:0;text-align:center;padding:12px 6px;background:linear-gradient(160deg,#18314a,#0b1d2e);border:1px solid #476077;border-radius:10px;display:flex;flex-direction:column;gap:5px;justify-content:center}
-.hydra-podium-1{border-color:var(--gold);background:linear-gradient(150deg,#3b3529,#102236)}
-.hydra-podium-medal{font-size:24px}.hydra-podium-place strong{font-size:12px;overflow-wrap:anywhere}.hydra-podium-place small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
-@media(max-width:650px){.hydra-countdown{gap:7px}.hydra-countdown-label{width:100%}.hydra-podium{gap:5px}.hydra-podium-place{padding:9px 4px}.hydra-podium-place strong{font-size:11px}}
+.hydra-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:9px;margin:13px 0 18px}
+.hydra-podium-place{grid-row:1;min-width:0;min-height:108px;text-align:center;padding:12px 6px;background:linear-gradient(160deg,#18314a,#0b1d2e);border:1px solid #476077;border-block-end:3px solid var(--team-accent,#476077);border-radius:10px;display:flex;flex-direction:column;gap:5px;justify-content:center}
+.hydra-podium-1{grid-column:2;min-height:132px;border-color:var(--gold);background:linear-gradient(150deg,#3b3529,#102236)}
+.hydra-podium-2{grid-column:1;min-height:118px}
+.hydra-podium-3{grid-column:3}
+.hydra-podium-heading{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.hydra-podium-medal{flex:none;font-size:clamp(15px,3vw,24px)}
+.hydra-podium-place strong{min-width:0;font-size:clamp(11px,2.4vw,16px);overflow-wrap:anywhere}
+.hydra-podium-place small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+@media(max-width:650px){.hydra-countdown{gap:7px}.hydra-countdown-label{width:100%}.hydra-podium{gap:5px}.hydra-podium-place{padding:9px 4px}.hydra-podium-heading{gap:3px}}
 @media(prefers-reduced-motion:reduce){.page.active,.hero-copy h1,.hero-community-tagline,.hero-community-subtitle,.hero-art img,.hero::after,.hydra-reveal.hydra-revealed{animation:none!important;opacity:1!important;transform:none!important}.hydra-reveal{opacity:1!important;transform:none!important}#team-cards article,.calendar-card,.resource-team-card{transition:none!important}}
 
 /* 4.2.0.1 — fix mobile Race Report viewport scrolling: no transform on page ancestor */
@@ -662,7 +667,7 @@ body {
 
 .calendar-team-mark{display:inline-flex;vertical-align:middle;max-width:100%}
 .calendar-team-mark .team-mini-logo{width:58px;min-width:0;height:26px;border:0!important;border-inline-start:3px solid var(--team-accent,var(--gold))!important;padding:0 4px!important}
-.hydra-podium-team .calendar-team-mark .team-mini-logo{width:72px;height:36px}
+.hydra-podium-team .calendar-team-mark .team-mini-logo{width:80px;height:42px;border-inline-start:0!important}
 
 .calendar-team-label{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .calendar-mobile-driver .calendar-team-label{margin-top:3px;color:#a6b4c6;font-size:11px;line-height:1.4}
