@@ -113,6 +113,25 @@ function calendarStatus(r){
 const calendarPhotos={1: "https://commons.wikimedia.org/wiki/Special:FilePath/Albert%20Park%20%26%20Australia%20Grand%20Prix%20Circuit.jpg?width=960", 2: "https://commons.wikimedia.org/wiki/Special:FilePath/Jeddah%20Corniche%20Circuit%20viewed%20from%20above.png?width=960", 3: "https://commons.wikimedia.org/wiki/Special:FilePath/Silverstone%20Circuit%20%2814624952224%29.jpg?width=960", 4: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20de%20Spa-Francorchamps%2C%20April%2022%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 5: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20Park%20Zandvoort%20aerial%20photo.jpg?width=960", 7: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20de%20Barcelona-Catalunya%2C%20April%2019%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 8: "https://commons.wikimedia.org/wiki/Special:FilePath/Marina%20Bay%20Street%20Circuit%2C%20May%208%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 9: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20of%20the%20Americas%2C%20April%2022%2C%202018%20SkySat%20%28cropped2%29.jpg?width=960", 10: "https://commons.wikimedia.org/wiki/Special:FilePath/Las%20Vegas%20Strip%20at%20night%202023.jpg?width=960", 11: "https://commons.wikimedia.org/wiki/Special:FilePath/Autodromo%20aerea%20poster.jpg?width=960", 12: "https://commons.wikimedia.org/wiki/Special:FilePath/Yas%20Marina%20Circuit%2C%20October%2012%2C%202018%20SkySat%20%28cropped%29.jpg?width=960"};
 const calendarFlags={1:'🇦🇺',2:'🇸🇦',3:'🇬🇧',4:'🇧🇪',5:'🇳🇱',6:'❔',7:'🇪🇸',8:'🇸🇬',9:'🇺🇸',10:'🇺🇸',11:'🇮🇹',12:'🇦🇪'};
 const calendarMobileNames={1:'Melbourne',2:'Jeddah',3:'Silverstone',4:'Spa-Francorchamps',5:'Zandvoort',6:'Brasile / Canada',7:'Barcellona',8:'Singapore',9:'Austin',10:'Las Vegas',11:'Imola',12:'Abu Dhabi'};
+async function loadCalendarRaceTimes(panel){
+ const raceId=encodeURIComponent(panel.dataset.calendarTimesRace);
+ const fields=panel.querySelectorAll('[data-calendar-time-driver]');
+ if(!fields.length)return;
+ try{
+  const times=await request('/rest/v1/hydra_result_times?select=driver_id,time_display&race_id=eq.'+raceId);
+  if(!panel.isConnected)return;
+  const byDriver=new Map(times.map(t=>[String(t.driver_id),t.time_display?.trim()]));
+  fields.forEach(field=>{
+   const time=byDriver.get(field.dataset.calendarTimeDriver);
+   if(!time)return;
+   field.querySelector('dd').textContent=time;
+   field.hidden=false;
+  });
+ }catch(error){
+  console.warn('Tempi ufficiali del riepilogo non disponibili',error);
+ }
+}
+
 function renderCalendar(races,results){
  const byRound=new Map();
  for(const r of races){
@@ -167,14 +186,16 @@ function renderCalendar(races,results){
     const d=driversById.get(String(x.driver_id)),t=teamsById.get(String(x.team_id??d?.team_id));
     return `<tr><td>${esc(x.finishing_position??'—')}${x.status==='dnf'?' <small>RIT</small>':''}</td><td>${esc(d?.gamertag||'—')}${x.fastest_lap?calendarFastLapIcon:''}</td><td data-team-name="${esc(t?.name||'—')}">${calendarTeamLabel(t)}</td><td>${esc(x.qualifying_position??'—')}</td><td>${esc(x.penalty_seconds??'—')}</td><td>${esc(x.penalty_coin??'—')}</td><td>${esc(x.points??0)}</td></tr>`;
    }).join('')}</tbody></table></div><div class="calendar-mobile-results">${rows.map(x=>{const d=driversById.get(String(x.driver_id)),t=teamsById.get(String(x.team_id??d?.team_id));return `<div class="calendar-mobile-result"><span class="calendar-mobile-pos">${esc(x.finishing_position??'—')}</span><div class="calendar-mobile-driver"${t?` style="--team-accent:${hydraTeamColor(t.name)}"`:''}><strong>${esc(d?.gamertag||'—')}${x.fastest_lap?calendarFastLapIcon:''}</strong>${calendarTeamLabel(t)}</div><div class="calendar-mobile-pts"><strong>${esc(x.points??0)}</strong><small>PT</small></div><details class="calendar-mobile-extra"><summary>Dettagli gara</summary><dl class="calendar-mobile-metrics">
+    ${x.status==='classified'? `<div hidden data-calendar-time-driver="${esc(x.driver_id)}"><dt>${Number(x.finishing_position)===1?'Tempo totale':'Distacco dal primo'}</dt><dd></dd></div>`:''}
     <div><dt>Pos. in qualifica</dt><dd>${esc(x.qualifying_position??'—')}</dd></div>
     ${Number(x.penalty_seconds)?`<div><dt>Penalità tempo</dt><dd>${esc(x.penalty_seconds)} s</dd></div>`:''}
     ${Number(x.penalty_coin)?`<div><dt>Penalità COIN</dt><dd>${esc(x.penalty_coin)}</dd></div>`:''}
    </dl>${x.status==='dnf'?'<p class="calendar-mobile-retired">Ritirato</p>':''}</details></div>`}).join('')}</div>`
    :`<p class="calendar-no-results">${r.status==='official'?'Risultati non disponibili.':'Risultati disponibili dopo l’ufficializzazione della gara.'}</p>`;
-  return `<article class="calendar-result-panel"><div class="calendar-result-head"><h4>LEGA ${l}</h4><span>${esc(calendarDate(r.race_date))}</span></div><p class="calendar-result-state">${esc(calendarStatus(r))}</p>${body}</article>`;
+  return `<article class="calendar-result-panel"${r.status==='official'&&rows.length?` data-calendar-times-race="${esc(r.id)}"`:''}><div class="calendar-result-head"><h4>LEGA ${l}</h4><span>${esc(calendarDate(r.race_date))}</span></div><p class="calendar-result-state">${esc(calendarStatus(r))}</p>${body}</article>`;
  }).join('');
  detail.innerHTML=`<div class="calendar-detail-title"><div><span class="calendar-kicker">RACE REPORT · ROUND ${String(calendarSelectedRound).padStart(2,'0')}</span><h3>${esc(circuitFor(rr))}</h3></div><button type="button" id="calendar-close" aria-label="Chiudi dettagli">✕</button></div><div class="calendar-mobile-league-tabs" role="tablist" aria-label="Seleziona lega"><button type="button" class="selected" data-calendar-result-league="A" aria-selected="true">LEGA A</button><button type="button" data-calendar-result-league="B" aria-selected="false">LEGA B</button></div><div class="calendar-results-grid">${panels}</div>`;
+ detail.querySelectorAll('[data-calendar-times-race]').forEach(loadCalendarRaceTimes);
  const setResultLeague=league=>{
   detail.querySelectorAll('[data-calendar-result-league]').forEach(b=>{const active=b.dataset.calendarResultLeague===league;b.classList.toggle('selected',active);b.setAttribute('aria-selected',String(active));});
   detail.querySelectorAll('.calendar-result-panel').forEach((panel,i)=>panel.classList.toggle('calendar-result-mobile-hidden',(['A','B'][i]!==league)));
