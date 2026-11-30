@@ -677,3 +677,8 @@ body {
 
 .calendar-mobile-driver{border-inline-start:3px solid var(--team-accent,transparent);padding-inline-start:8px}
 .calendar-mobile-driver .calendar-team-label .team-mini-logo{border-inline-start:0!important;padding-inline:0!important}
+
+.mobile-bottom-nav .mobile-nav-icon{display:grid;place-items:center;height:26px}
+.mobile-more-menu>button .mobile-more-icon{margin-inline-end:8px;line-height:1}
+.mobile-more-menu>button:has(.mobile-more-icon){justify-content:flex-start}
+.mobile-more-menu>button:has(.mobile-more-icon)>span:last-child{margin-inline-start:auto}
