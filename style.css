@@ -682,3 +682,11 @@ body {
 .mobile-more-menu>button .mobile-more-icon{margin-inline-end:8px;line-height:1}
 .mobile-more-menu>button:has(.mobile-more-icon){justify-content:flex-start}
 .mobile-more-menu>button:has(.mobile-more-icon)>span:last-child{margin-inline-start:auto}
+
+@media(max-width:760px){
+ #home .home-right,#home #home-leaderboard{min-width:0;max-width:100%}
+ #home .home-table{table-layout:fixed;width:calc(100% - 24px);margin-inline:12px}
+ #home .home-table th:first-child{width:42px}
+ #home .home-table th:last-child{width:60px}
+ #home .home-table td small{max-width:100%}
+}
