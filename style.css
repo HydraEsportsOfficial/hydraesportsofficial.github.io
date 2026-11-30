@@ -433,7 +433,10 @@
  #calendar-detail .calendar-mobile-pts small{font-size:10px;color:#a6b4c6}
  #calendar-detail .calendar-mobile-extra{grid-column:2 / 4;color:#a6b4c6;font-size:11px}
  #calendar-detail .calendar-mobile-extra summary{cursor:pointer;color:#d4b474;list-style-position:inside;padding:3px 0}
- #calendar-detail .calendar-mobile-extra div{padding:6px 0;line-height:1.5}
+ #calendar-detail .calendar-mobile-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 2px}
+ #calendar-detail .calendar-mobile-metrics div{background:#0b1f2c;border:1px solid #365063;border-radius:6px;padding:6px 8px;line-height:1.3}
+ #calendar-detail .calendar-mobile-metrics dd{color:var(--text,#f2f5f8);font-size:13px;font-weight:700;margin:3px 0 0}
+ #calendar-detail .calendar-mobile-retired{color:#ffaaaa;font-weight:700;margin:6px 0 2px}
 }
 
 /* HYDRA 4.2.0 — visual motion, with accessibility fallback */
@@ -657,3 +660,5 @@ body {
 /* Countdown layout: distinct readable lines on all screen sizes */
 .next-race .hydra-countdown{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
 .next-race .hydra-countdown-label,.next-race .hydra-countdown strong,.next-race .hydra-countdown small{display:block;line-height:1.35}
+
+.hydra-podium-team .team-mini-logo{width:44px;min-width:44px;height:26px;border:0!important;margin-inline:auto}
