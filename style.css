@@ -692,13 +692,14 @@ body {
 }
 
 /* Seasonal decoration */
-.winter-snow{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none;container-type:size}
+.winter-snow{position:fixed;inset:0;z-index:61;overflow:hidden;pointer-events:none}
+body:has(#calendar.active) .winter-snow{display:none}
 .winter-snow i{
- position:absolute;top:-8px;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;
- background:#e5f5ff;box-shadow:0 0 6px #bde8ff;opacity:.65;
+ position:absolute;top:-24px;left:var(--x);font-size:var(--size);font-style:normal;
+ color:#e3f5ff;opacity:.65;text-shadow:0 0 8px #b9e5ff;
  animation:winter-snowfall var(--duration) var(--delay) linear infinite
 }
-@keyframes winter-snowfall{to{transform:translate(24px,calc(100cqh + 16px))}}
+@keyframes winter-snowfall{to{transform:translate3d(24px,110vh,0) rotate(140deg)}}
 #home .hero-official-logo{filter:drop-shadow(0 0 14px #efc76f55) drop-shadow(0 8px 18px #0008)}
 body:has(.page.active:not(#calendar))::after{
  content:"";position:fixed;inset:0;z-index:60;pointer-events:none;
@@ -713,6 +714,6 @@ body:has(.page.active:not(#calendar))::after{
   background:radial-gradient(ellipse at top left,#d8f3ff44,transparent 20%),
   radial-gradient(ellipse at top right,#d8f3ff44,transparent 20%);
  }
- .winter-snow i:nth-child(n+7){display:none}
+ .winter-snow i:nth-child(n+19){display:none}
 }
 @media(prefers-reduced-motion:reduce){.winter-snow{display:none}}
