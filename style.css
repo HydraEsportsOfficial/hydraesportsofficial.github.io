@@ -700,14 +700,14 @@ body {
 }
 @keyframes winter-snowfall{to{transform:translate3d(24px,110vh,0) rotate(140deg)}}
 #home .hero-official-logo{filter:drop-shadow(0 0 14px #efc76f55) drop-shadow(0 8px 18px #0008)}
-body:has(.page.active:not(#calendar))::after{
+body:has(.page.active)::after{
  content:"";position:fixed;inset:0;z-index:60;pointer-events:none;
  background:linear-gradient(90deg,#c7eaff28,transparent 4%,transparent 96%,#c7eaff28),
  radial-gradient(ellipse at top left,#d8f3ff44,transparent 22%),
  radial-gradient(ellipse at top right,#d8f3ff44,transparent 22%);
 }
 @media(max-width:760px){
- body:has(.page.active:not(#calendar))::after{content:none}
+ body:has(.page.active)::after{content:none}
  #home .hero::after{
   content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
   background:radial-gradient(ellipse at top left,#d8f3ff44,transparent 20%),
