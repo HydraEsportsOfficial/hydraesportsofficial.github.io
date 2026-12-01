@@ -79,7 +79,43 @@ function hydraOvrRatings(){
  return out;
 }
 function renderDriverDirectory(){const target=$('#hydra-driver-directory');if(!target)return;const groups=new Map();for(const d of data.hydra_drivers||[]){if(d.archived)continue;const key=String(d.gamertag||'').trim().toLocaleLowerCase('it');if(!key)continue;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(d)}const sort=$('#hydra-driver-sort')?.value||'name';const ovrRatings=hydraOvrRatings();const selectedLeague=document.querySelector('[data-driver-league].selected')?.dataset.driverLeague||'all';const rows=[...groups.values()].map(all=>{const baseRating=ovrRatings.get(String(all[0].gamertag||'').trim().toLocaleLowerCase('it'));const primary=all.filter(x=>x.team_id!=null);const visible=primary.length?primary:all;const ds=selectedLeague==='all'?visible:visible.filter(x=>x.league===selectedLeague);if(!ds.length)return null;const d=ds.find(x=>x.team_id!=null)||ds[0];const num=ds.find(x=>x.race_number!=null)?.race_number;const leagues=[...new Set(ds.map(x=>x.league))].sort();const teamRecords=ds.map(x=>(data.hydra_teams||[]).find(t=>String(t.id)===String(x.team_id))).filter(Boolean);const teams=[...new Set(ds.map(x=>{const t=(data.hydra_teams||[]).find(t=>String(t.id)===String(x.team_id));return t?.name||'WILD'}))];return{d,num,leagues,teams,team:teamRecords[0],rating:(()=>{const base=ovrRatings.get(String(d.gamertag||'').trim().toLowerCase());return base?{...base,ovr:selectedLeague==='A'?base.ovrA:selectedLeague==='B'?base.ovrB:base.ovr}:null})()}}).filter(Boolean).sort((a,b)=>sort==='ovr'?(b.rating?.ovr??-1)-(a.rating?.ovr??-1)||a.d.gamertag.localeCompare(b.d.gamertag,'it'):sort==='number'?(a.num==null)-(b.num==null)||Number(a.num??999)-Number(b.num??999)||a.d.gamertag.localeCompare(b.d.gamertag,'it'):a.d.gamertag.localeCompare(b.d.gamertag,'it',{sensitivity:'base',numeric:true}));$('#hydra-driver-count').textContent=rows.length+' piloti attivi';target.innerHTML=rows.length?rows.map(x=>`<button type="button" class="hydra-directory-card" data-profile-id="${esc(x.d.id)}"><span class="hydra-directory-number">${x.num==null?'—':esc(x.num)}</span>${hydraTeamMark(x.team)}<span class="hydra-directory-info"><strong>${esc(x.d.gamertag)}</strong><small>${esc(x.teams.join(' · '))} · ${x.leagues.map(l=>'Lega '+esc(l)).join(' / ')}</small></span><span class="hydra-directory-ovr"><small>OVR</small><strong>${x.rating?.ovr??"—"}</strong></span><span class="hydra-directory-arrow">›</span></button>`).join(''):'<p class="empty">Nessun pilota attivo.</p>'}
-$('#hydra-driver-sort').addEventListener('change',renderDriverDirectory);document.querySelectorAll('[data-driver-league]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-driver-league]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))});renderDriverDirectory()}));
+const driverSortControl=$('#hydra-driver-sort');
+const driverLeagueButtons=document.querySelectorAll('[data-driver-league]');
+const driverDirectoryKey='hydra-driver-directory-preferences';
+
+function selectDriverLeague(league){
+ driverLeagueButtons.forEach(button=>{
+  const selected=button.dataset.driverLeague===league;
+  button.classList.toggle('selected',selected);
+  button.setAttribute('aria-pressed',String(selected));
+ });
+}
+
+try{
+ const preferences=JSON.parse(sessionStorage.getItem(driverDirectoryKey));
+ if(preferences){
+  if([...driverSortControl.options].some(option=>option.value===preferences.sort)){
+   driverSortControl.value=preferences.sort;
+  }
+  if([...driverLeagueButtons].some(button=>button.dataset.driverLeague===preferences.league)){
+   selectDriverLeague(preferences.league);
+  }
+ }
+}catch{}
+
+function updateDriverDirectory(){
+ try{
+  const league=document.querySelector('[data-driver-league].selected')?.dataset.driverLeague;
+  sessionStorage.setItem(driverDirectoryKey,JSON.stringify({sort:driverSortControl.value,league}));
+ }catch{}
+ renderDriverDirectory();
+}
+
+driverSortControl.addEventListener('change',updateDriverDirectory);
+driverLeagueButtons.forEach(button=>button.addEventListener('click',()=>{
+ selectDriverLeague(button.dataset.driverLeague);
+ updateDriverDirectory();
+}));
 function render(){showStandingsTab();renderDriverDirectory();const drivers=data.hydra_drivers||[],teams=data.hydra_teams||[],races=data.hydra_races||[],results=data.hydra_results||[];if($('#stat-drivers')) $('#stat-drivers').textContent=drivers.length;if($('#stat-teams')) $('#stat-teams').textContent=teams.length;if($('#stat-races')) $('#stat-races').textContent=races.length;
 const official=results.filter(r=>races.some(g=>g.id===r.race_id&&g.status==='official'));
 const driverById=new Map(drivers.map(d=>[String(d.id),d]));
