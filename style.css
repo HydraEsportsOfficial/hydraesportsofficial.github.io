@@ -693,7 +693,6 @@ body {
 
 /* Seasonal decoration */
 .winter-snow{position:fixed;inset:0;z-index:61;overflow:hidden;pointer-events:none}
-body:has(#calendar.active) .winter-snow{display:none}
 .winter-snow i{
  position:absolute;top:-24px;left:var(--x);font-size:var(--size);font-style:normal;
  color:#e3f5ff;opacity:.65;text-shadow:0 0 8px #b9e5ff;
