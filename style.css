@@ -716,3 +716,6 @@ body:has(.page.active)::after{
  .winter-snow i:nth-child(n+19){display:none}
 }
 @media(prefers-reduced-motion:reduce){.winter-snow{display:none}}
+
+/* Exclude the transparent side margins when fitting the festive crest. */
+#home .hero-official-logo[src="hydra-logo-natalizio.webp"]{object-view-box:inset(0 10.9%)}
