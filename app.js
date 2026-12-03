@@ -143,7 +143,11 @@ function calendarDate(raw){
  const dt=new Date(String(raw).slice(0,10)+'T12:00:00');
  return Number.isNaN(dt.getTime())?'Data da definire':dt.toLocaleDateString('it-IT',{day:'2-digit',month:'short',year:'numeric'});
 }
-function calendarStatus(r){
+function calendarAwaitingResults(r,today){
+ return r?.status==='scheduled'&&Boolean(r.race_date)&&String(r.race_date).slice(0,10)<today;
+}
+function calendarStatus(r,today){
+ if(calendarAwaitingResults(r,today))return 'IN ATTESA DEI RISULTATI';
  return r?.status==='official'?'CONCLUSA':r?.status==='provisional'?'PROVVISORIA':r?.status==='scheduled'?'IN PROGRAMMA':'DA DEFINIRE';
 }
 const calendarPhotos={1: "https://commons.wikimedia.org/wiki/Special:FilePath/Albert%20Park%20%26%20Australia%20Grand%20Prix%20Circuit.jpg?width=960", 2: "https://commons.wikimedia.org/wiki/Special:FilePath/Jeddah%20Corniche%20Circuit%20viewed%20from%20above.png?width=960", 3: "https://commons.wikimedia.org/wiki/Special:FilePath/Silverstone%20Circuit%20%2814624952224%29.jpg?width=960", 4: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20de%20Spa-Francorchamps%2C%20April%2022%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 5: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20Park%20Zandvoort%20aerial%20photo.jpg?width=960", 7: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20de%20Barcelona-Catalunya%2C%20April%2019%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 8: "https://commons.wikimedia.org/wiki/Special:FilePath/Marina%20Bay%20Street%20Circuit%2C%20May%208%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 9: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20of%20the%20Americas%2C%20April%2022%2C%202018%20SkySat%20%28cropped2%29.jpg?width=960", 10: "https://commons.wikimedia.org/wiki/Special:FilePath/Las%20Vegas%20Strip%20at%20night%202023.jpg?width=960", 11: "https://commons.wikimedia.org/wiki/Special:FilePath/Autodromo%20aerea%20poster.jpg?width=960", 12: "https://commons.wikimedia.org/wiki/Special:FilePath/Yas%20Marina%20Circuit%2C%20October%2012%2C%202018%20SkySat%20%28cropped%29.jpg?width=960"};
@@ -197,21 +201,22 @@ function renderCalendar(races,results){
  const circuitFor=rr=>rr.some(r=>Number(r.round_number)===6)?'Mystery GP · Brasile / Canada':rr.find(r=>r.circuit)?.circuit||'Circuito da definire';
  $('#calendar-table').innerHTML=rounds.map(n=>{
   const rr=byRound.get(n),done=rr.every(r=>r.status==='official'),isNext=n===next;
-  const badge=done?'CONCLUSO':isNext?'PROSSIMO ROUND':'IN PROGRAMMA';
+  const hasScheduledRace=rr.some(r=>r.status==='scheduled'&&!calendarAwaitingResults(r,today));
+  const badge=done?'CONCLUSO':isNext?'PROSSIMO ROUND':!hasScheduledRace&&rr.some(r=>calendarAwaitingResults(r,today))?'IN ATTESA DEI RISULTATI':'IN PROGRAMMA';
   const leagues=['A','B'].map(l=>{
    const r=rr.find(x=>x.league===l);
-   return `<div class="calendar-league"><span class="calendar-league-name">LEGA ${l}${n===6?(l==='A'?' · 🇨🇦 CANADA':' · 🇧🇷 BRASILE'):''}</span><span class="calendar-league-date">${r?esc(calendarDate(r.race_date)):'Non programmata'}</span><span class="calendar-league-status ${r?.status==='official'?'is-done':''}">${esc(calendarStatus(r))}</span></div>`;
+   return `<div class="calendar-league"><span class="calendar-league-name">LEGA ${l}${n===6?(l==='A'?' · 🇨🇦 CANADA':' · 🇧🇷 BRASILE'):''}</span><span class="calendar-league-date">${r?esc(calendarDate(r.race_date)):'Non programmata'}</span><span class="calendar-league-status ${r?.status==='official'?'is-done':''}">${esc(calendarStatus(r,today))}</span></div>`;
   }).join('');
   return `<button type="button" class="calendar-card ${isNext?'calendar-card-next':''} ${done?'calendar-card-done':''} ${calendarSelectedRound===n?'calendar-card-active':''}" data-calendar-round="${n}" aria-expanded="${calendarSelectedRound===n?'true':'false'}">
     <div class="calendar-card-top"><span><span class="calendar-country-flag" aria-label="Bandiera del paese ospitante">${calendarFlags[n]||'🏁'}</span> ROUND ${String(n).padStart(2,'0')}<span class="calendar-mobile-track"> – ${esc(calendarMobileNames[n]||circuitFor(rr))}</span></span><span class="calendar-card-badge">${badge}</span></div>
     <div class="calendar-card-art" aria-hidden="true"><img src="${calendarPhotos[n]||'mystery.svg'}" alt="Vista del circuito" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'"><span class="calendar-art-number">${String(n).padStart(2,'0')}</span></div>
     <div class="calendar-card-main"><h3>${esc(circuitFor(rr))}</h3><p>HYDRA GRAND PRIX</p></div>
-    <div class="calendar-leagues">${leagues}</div><div class="calendar-card-foot">${done?'DETTAGLI E RISULTATI':'CONFERMA PRESENZA'} <span>↗</span></div></button>`;
+    <div class="calendar-leagues">${leagues}</div><div class="calendar-card-foot">${hasScheduledRace?'CONFERMA PRESENZA':'DETTAGLI E RISULTATI'} <span>↗</span></div></button>`;
  }).join('')||'<p class="empty">Nessun Gran Premio ancora inserito.</p>';
  document.querySelectorAll('[data-calendar-round]').forEach(b=>b.onclick=()=>{
   const n=Number(b.dataset.calendarRound);
   const roundRaces=byRound.get(n)||[];
-  if(roundRaces.some(r=>r.status==='scheduled')){openCalendarAttendanceModal(n);return;}
+  if(roundRaces.some(r=>r.status==='scheduled'&&!calendarAwaitingResults(r,today))){openCalendarAttendanceModal(n);return;}
   calendarSelectedRound=calendarSelectedRound===n?null:n;
   renderCalendar(races,results);
   if(calendarSelectedRound!==null)$('#calendar-detail').scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -228,7 +233,7 @@ function renderCalendar(races,results){
   const rows=results.filter(x=>String(x.race_id)===String(r.id))
    .sort((a,b)=>(a.finishing_position??999)-(b.finishing_position??999)
     ||String(driversById.get(String(a.driver_id))?.gamertag||'').localeCompare(String(driversById.get(String(b.driver_id))?.gamertag||''),'it'));
-  if(r.status==='scheduled')return calendarAttendancePanel(r);
+  if(r.status==='scheduled'&&!calendarAwaitingResults(r,today))return calendarAttendancePanel(r);
   const body=r.status==='official'&&rows.length
    ?`<div class="calendar-results-scroll"><table><thead><tr><th>POS</th><th>PILOTA</th><th>SCUDERIA</th><th>Q</th><th hidden data-calendar-time-heading scope="col">Tempo / distacco</th><th>PEN. SEC</th><th>PEN. COIN</th><th>PT</th></tr></thead><tbody>${rows.map(x=>{
     const d=driversById.get(String(x.driver_id)),t=teamsById.get(String(x.team_id??d?.team_id));
@@ -240,7 +245,7 @@ function renderCalendar(races,results){
     ${Number(x.penalty_coin)?`<div><dt>Penalità COIN</dt><dd>${esc(x.penalty_coin)}</dd></div>`:''}
    </dl>${x.status==='dnf'?'<p class="calendar-mobile-retired">Ritirato</p>':''}</details></div>`}).join('')}</div>`
    :`<p class="calendar-no-results">${r.status==='official'?'Risultati non disponibili.':'Risultati disponibili dopo l’ufficializzazione della gara.'}</p>`;
-  return `<article class="calendar-result-panel"${r.status==='official'&&rows.length?` data-calendar-times-race="${esc(r.id)}"`:''}><div class="calendar-result-head"><h4>LEGA ${l}</h4><span>${esc(calendarDate(r.race_date))}</span></div><p class="calendar-result-state">${esc(calendarStatus(r))}</p>${body}</article>`;
+  return `<article class="calendar-result-panel"${r.status==='official'&&rows.length?` data-calendar-times-race="${esc(r.id)}"`:''}><div class="calendar-result-head"><h4>LEGA ${l}</h4><span>${esc(calendarDate(r.race_date))}</span></div><p class="calendar-result-state">${esc(calendarStatus(r,today))}</p>${body}</article>`;
  }).join('');
  detail.innerHTML=`<div class="calendar-detail-title"><div><span class="calendar-kicker">RACE REPORT · ROUND ${String(calendarSelectedRound).padStart(2,'0')}</span><h3>${esc(circuitFor(rr))}</h3></div><button type="button" id="calendar-close" aria-label="Chiudi dettagli">✕</button></div><div class="calendar-league-tabs" role="tablist" aria-label="Seleziona lega"><button type="button" class="selected" data-calendar-result-league="A" aria-selected="true">LEGA A</button><button type="button" data-calendar-result-league="B" aria-selected="false">LEGA B</button></div><div class="calendar-results-grid">${panels}</div>`;
  detail.querySelectorAll('[data-calendar-times-race]').forEach(loadCalendarRaceTimes);
