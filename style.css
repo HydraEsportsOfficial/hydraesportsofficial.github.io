@@ -717,21 +717,8 @@ body:has(.page.active)::after{
 }
 @media(prefers-reduced-motion:reduce){.winter-snow{display:none}}
 
-#home .winter-league-banner{
- position:absolute;
- inset:0;
- z-index:4;
- width:100%;
- height:100%;
- object-fit:contain;
- background:#061225;
- visibility:hidden;
- pointer-events:none;
-}
-@media(prefers-reduced-motion:no-preference){
- #home.active .winter-league-banner{animation:winter-league-preview 20s steps(1,end) 20s infinite}
-}
-@keyframes winter-league-preview{
- 0%{visibility:visible}
- 25%,100%{visibility:hidden}
-}
+#home .winter-league-banner{display:none}
+#home .hero.show-winter-banner{display:block;height:auto;min-height:0;padding:0}
+#home .hero.show-winter-banner > :not(.winter-league-banner),
+#home .hero.show-winter-banner::after{display:none}
+#home .hero.show-winter-banner > .winter-league-banner{display:block;width:100%;height:auto}
