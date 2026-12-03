@@ -29,24 +29,3 @@ document.querySelectorAll("[data-last-league]").forEach(b=>b.addEventListener("c
 
 // Refresh date-based cards when the page remains open across midnight.
 setInterval(()=>{if(data.hydra_races)renderHome()},60000);
-
-(()=>{
- const home=document.getElementById('home');
- const hero=home?.querySelector('.hero');
- const banner=hero?.querySelector('.winter-league-banner');
- if(!banner)return;
-
- const reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
- const started=performance.now();
- function rotateBanner(){
-  const elapsed=performance.now()-started;
-  const show=elapsed>=20000&&elapsed%20000<5000
-   &&home.classList.contains('active')&&!reducedMotion.matches
-   &&banner.complete&&banner.naturalWidth>0;
-  hero.classList.toggle('show-winter-banner',show);
-  const phase=elapsed%20000;
-  const next=elapsed<20000||phase>=5000?20000-phase:5000-phase;
-  window.setTimeout(rotateBanner,Math.max(1,next));
- }
- rotateBanner();
-})();

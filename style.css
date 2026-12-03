@@ -716,9 +716,3 @@ body:has(.page.active)::after{
  .winter-snow i:nth-child(n+19){display:none}
 }
 @media(prefers-reduced-motion:reduce){.winter-snow{display:none}}
-
-#home .winter-league-banner{display:none}
-#home .hero.show-winter-banner{display:block;height:auto;min-height:0;padding:0}
-#home .hero.show-winter-banner > :not(.winter-league-banner),
-#home .hero.show-winter-banner::after{display:none}
-#home .hero.show-winter-banner > .winter-league-banner{display:block;width:100%;height:auto}
