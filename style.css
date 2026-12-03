@@ -716,3 +716,26 @@ body:has(.page.active)::after{
  .winter-snow i:nth-child(n+19){display:none}
 }
 @media(prefers-reduced-motion:reduce){.winter-snow{display:none}}
+
+#home .winter-promo{
+ position:absolute;
+ inset:0;
+ z-index:10;
+ width:100%;
+ height:100%;
+ object-fit:contain;
+ background:#061225;
+ visibility:hidden;
+}
+@media(prefers-reduced-motion:no-preference){
+ #home.active .winter-promo{animation:show-winter-promo 25s step-end infinite}
+ #home.active .hero > :is(.hero-art,.hero-copy,.hero-side){animation:hide-original-hero 25s step-end infinite}
+}
+@keyframes show-winter-promo{
+ 0%,100%{visibility:hidden}
+ 80%{visibility:visible}
+}
+@keyframes hide-original-hero{
+ 0%,100%{visibility:visible}
+ 80%{visibility:hidden}
+}
