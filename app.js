@@ -367,7 +367,49 @@ async function login(e){e.preventDefault();const user=$('#login-name').value.tri
 async function checkAdmin(){try{const u=await request('/auth/v1/user');const admins=await request('/rest/v1/hydra_admins?select=user_id');if(!admins.some(a=>a.user_id===u.id))throw Error('Account senza permessi amministrativi');$('#login-box').hidden=true;$('#admin-box').hidden=false;$('#admin-welcome').textContent='Accesso amministratore attivo · '+ADMIN_LOGIN;renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}catch(e){token=null;sessionStorage.removeItem('hydra_session');$('#login-box').hidden=false;$('#admin-box').hidden=true;alert(e.message)}}
 $('#login-form').onsubmit=login;$('#logout').onclick=async()=>{try{await request('/auth/v1/logout',{method:'POST'})}catch{}token=null;sessionStorage.removeItem('hydra_session');$('#admin-box').hidden=true;$('#login-box').hidden=false};
 function renderAvailableRaceNumbers(){const panel=$('#available-race-numbers');if(!panel)return;const visible=$('#edit-entity').value==='hydra_drivers';panel.hidden=!visible;if(!visible)return;const taken=new Set((data.hydra_drivers||[]).filter(d=>!d.archived&&d.race_number!=null).map(d=>Number(d.race_number)));const free=Array.from({length:99},(_,i)=>i+1).filter(n=>!taken.has(n));$('#available-race-numbers-count').textContent=free.length+' numeri disponibili su 99';$('#available-race-numbers-list').textContent=free.join(' · ')||'Nessun numero disponibile';}
-function renderAdmin(){renderAvailableRaceNumbers();const table=$('#edit-entity').value,items=table==='hydra_drivers'?[...(data[table]||[])].sort((a,b)=>String(a.gamertag||'').localeCompare(String(b.gamertag||''),'it',{sensitivity:'base',numeric:true})):data[table]||[];if(table==='hydra_team_power_units'){renderPuAdmin();return}$('#edit-list').innerHTML='<div class="admin-list">'+items.map(r=>`<button type="button" data-edit="${r.id}">${esc(r.name||r.gamertag||r.circuit||r.reason||`Record ${r.id}`)}</button>`).join('')+'</div>';document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editRow(items.find(x=>x.id===Number(b.dataset.edit))));editRow(null)}
+function exportDriversCsv(){
+ if(!token)return;
+ const drivers=[...(data.hydra_drivers||[])].sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it',{sensitivity:'base',numeric:true}));
+ const teams=new Map((data.hydra_teams||[]).map(team=>[String(team.id),team.name]));
+ const officialRaces=new Set((data.hydra_races||[]).filter(race=>race.status==='official').map(race=>String(race.id)));
+ const resultsByDriver=new Map();
+ for(const result of data.hydra_results||[]){
+  if(result.status==='dns'||!officialRaces.has(String(result.race_id)))continue;
+  const id=String(result.driver_id);
+  if(!resultsByDriver.has(id))resultsByDriver.set(id,[]);
+  resultsByDriver.get(id).push(result);
+ }
+ const ratings=hydraOvrRatings();
+ const rows=[['Nickname','Numero pilota','Lega','Scuderia','Stato','OVR','VEL','REN','COS','RAC','AFF','Gare ufficiali','Punti','Vittorie','Podi','Pole position','Giri veloci','Miglior arrivo','Arrivi al traguardo']];
+ for(const driver of drivers){
+  const rating=ratings.get(driver.gamertag.trim().toLocaleLowerCase('it'));
+  const ovr=driver.league==='A'?rating?.ovrA:rating?.ovrB;
+  const results=resultsByDriver.get(String(driver.id))||[];
+  const places=results.filter(result=>result.status==='classified'&&Number(result.finishing_position)>0).map(result=>Number(result.finishing_position));
+  rows.push([driver.gamertag,driver.race_number,driver.league,teams.get(String(driver.team_id))||'WILD',driver.archived?'Archiviato':'Attivo',
+   ovr,rating?.vel,rating?.ren,rating?.cos,rating?.rac,rating?.aff,results.length,
+   results.reduce((sum,result)=>sum+(Number(result.points)||0),0),places.filter(place=>place===1).length,
+   places.filter(place=>place<=3).length,results.filter(result=>Number(result.qualifying_position)===1).length,
+   results.filter(result=>result.fastest_lap).length,places.length?Math.min(...places):null,places.length]);
+ }
+ const csvCell=value=>{
+  const raw=String(value??'');
+  const safe=typeof value==='string'&&/^[\s]*[=+@-]|^[\t\r\n]/.test(raw)?"'"+raw:raw;
+  return '"'+safe.replace(/"/g,'""')+'"';
+ };
+ const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='Hydra_Piloti.csv';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('#admin-driver-export').addEventListener('click',exportDriversCsv);
+
+function renderAdmin(){renderAvailableRaceNumbers();const table=$('#edit-entity').value,items=table==='hydra_drivers'?[...(data[table]||[])].sort((a,b)=>String(a.gamertag||'').localeCompare(String(b.gamertag||''),'it',{sensitivity:'base',numeric:true})):data[table]||[];$('#admin-driver-export').hidden=table!=='hydra_drivers';if(table==='hydra_team_power_units'){renderPuAdmin();return}$('#edit-list').innerHTML='<div class="admin-list">'+items.map(r=>`<button type="button" data-edit="${r.id}">${esc(r.name||r.gamertag||r.circuit||r.reason||`Record ${r.id}`)}</button>`).join('')+'</div>';document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editRow(items.find(x=>x.id===Number(b.dataset.edit))));editRow(null)}
 function editRow(row){selected=row;const table=$('#edit-entity').value;$('#edit-title').textContent=row?`Modifica record #${row.id}`:'Nuovo record';$('#edit-fields').innerHTML=schema[table].map(([key,type,label])=>{let control='';if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return `<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
 function renderPuAdmin(){
 const items=data.hydra_team_power_units||[];
