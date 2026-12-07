@@ -803,7 +803,7 @@ body:has(.page.active)::after{
 .admin-team-details{position:relative;isolation:isolate}
 #admin-team-watermark:not([hidden]){
  position:absolute;z-index:-1;inset:0;margin:auto;width:min(78%,540px);height:85%;
- object-fit:contain;opacity:.13;filter:grayscale(1) brightness(0) invert(1);pointer-events:none;
+ object-fit:contain;opacity:.16;filter:grayscale(100%) brightness(1.45);pointer-events:none;
 }
 .admin-league-card{background:#172f4dd9}
 .admin-league-card-b{background:#153b32d9}
@@ -814,3 +814,42 @@ body:has(.page.active)::after{
 .admin-seat-pu-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .admin-seat-pu-fields .field{min-width:0;font-size:.75rem}
 .admin-seat-pu-fields input{padding:5px 3px}
+
+.admin-team-details[data-selected-team]{
+ --team-control-border:color-mix(in srgb,var(--selected-team-color) 45%,#49657d);
+ --team-control-fill:color-mix(in srgb,var(--selected-team-color) 24%,#172b42);
+ --team-control-focus:color-mix(in srgb,var(--selected-team-color) 45%,#e0efff);
+ padding:clamp(12px,2.2vw,24px);
+ border:1px solid #38516b;
+ border-inline-start:4px solid var(--selected-team-color);
+ border-radius:14px;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--selected-team-color) 16%,transparent),transparent 65%);
+ color-scheme:dark;
+}
+.admin-team-details[data-selected-team] button,
+.admin-team-details[data-selected-team] select,
+.admin-team-details[data-selected-team] input{
+ min-height:40px;max-width:100%;border:1px solid #59758d;border-color:var(--team-control-border,#59758d);
+ border-radius:9px;color:#f5f8fc;background-color:#0d1d2e;font:inherit;
+}
+.admin-team-details[data-selected-team] button{
+ padding:8px 12px;background-color:var(--team-control-fill,#20476e);font-weight:750;
+ cursor:pointer;transition:filter .15s ease,border-color .15s ease;
+}
+.admin-team-details[data-selected-team] #edit-save{
+ background:#e2bf72;color:#172131;border-color:#f5dc9b;
+}
+.admin-team-details[data-selected-team] button:hover:not(:disabled){filter:brightness(1.2)}
+.admin-team-details[data-selected-team] button:disabled{opacity:.55;cursor:wait}
+.admin-team-details[data-selected-team] input{padding:7px 9px}
+.admin-team-details[data-selected-team] select{
+ appearance:none;padding:7px 25px 7px 9px;
+ background-image:linear-gradient(45deg,transparent 50%,#d1e0ef 50%),linear-gradient(135deg,#d1e0ef 50%,transparent 50%);
+ background-size:5px 5px;background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%;background-repeat:no-repeat;
+}
+.admin-team-details[data-selected-team] :is(button,input,select):focus-visible{
+ outline:2px solid var(--team-control-focus,#b9dbf8);outline-offset:2px;
+}
+.admin-team-details[data-selected-team] .admin-team-pu-slot button{
+ width:100%;padding-inline:6px;text-wrap:balance;font-size:.85rem;
+}

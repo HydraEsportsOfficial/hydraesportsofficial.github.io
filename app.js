@@ -464,6 +464,7 @@ function renderAdmin(){
  const isDrivers=table==='hydra_drivers';
  $('#team-roster-editor').hidden=true;
  $('#admin-team-watermark').hidden=true;
+ $('#admin-team-watermark').parentElement.removeAttribute('data-selected-team');
  const items=data[table]||[];
  driverEditMode=null;
  selected=null;
@@ -506,6 +507,10 @@ function editRow(row){selected=row;const table=$('#edit-entity').value;if(table=
  const watermark=$('#admin-team-watermark');
  watermark.hidden=!logo;
  if(logo)watermark.src=logo;
+ if(row){
+  watermark.parentElement.dataset.selectedTeam='';
+  watermark.parentElement.style.setProperty('--selected-team-color',hydraTeamColor(row.name));
+ }
  $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.edit===id)));
 }$('#edit-title').textContent=table==='hydra_teams'&&row?`${row.name} · Dati e COIN`:row?`Modifica record #${row.id}`:'Nuovo record';const editingTeam=table==='hydra_teams'&&Boolean(row);
 $('#edit-save').textContent=editingTeam?'Salva saldo COIN':'Salva';
