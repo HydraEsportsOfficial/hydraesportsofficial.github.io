@@ -898,3 +898,7 @@ body:has(.page.active)::after{
  .admin-mobile-section-toggle[aria-expanded="true"] .admin-section-chevron{transform:rotate(225deg);margin-block:4px 0}
  .admin-data-nav:not([hidden]){background:#142a43;border-radius:4px 8px 8px 4px;padding-block:4px}
 }
+
+#calendar .calendar-circuit-images{position:absolute;inset:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#calendar .calendar-circuit-images img{position:static!important;min-width:0}
+#admin-circuit-preview img{display:block;width:min(100%,240px);height:105px;object-fit:cover;border-radius:8px;margin-bottom:4px}

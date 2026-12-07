@@ -150,9 +150,43 @@ function calendarStatus(r,today){
  if(calendarAwaitingResults(r,today))return 'IN ATTESA DEI RISULTATI';
  return r?.status==='official'?'CONCLUSA':r?.status==='provisional'?'PROVVISORIA':r?.status==='scheduled'?'IN PROGRAMMA':'DA DEFINIRE';
 }
-const calendarPhotos={1: "https://commons.wikimedia.org/wiki/Special:FilePath/Albert%20Park%20%26%20Australia%20Grand%20Prix%20Circuit.jpg?width=960", 2: "https://commons.wikimedia.org/wiki/Special:FilePath/Jeddah%20Corniche%20Circuit%20viewed%20from%20above.png?width=960", 3: "https://commons.wikimedia.org/wiki/Special:FilePath/Silverstone%20Circuit%20%2814624952224%29.jpg?width=960", 4: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20de%20Spa-Francorchamps%2C%20April%2022%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 5: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20Park%20Zandvoort%20aerial%20photo.jpg?width=960", 7: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20de%20Barcelona-Catalunya%2C%20April%2019%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 8: "https://commons.wikimedia.org/wiki/Special:FilePath/Marina%20Bay%20Street%20Circuit%2C%20May%208%2C%202018%20SkySat%20%28cropped%29.jpg?width=960", 9: "https://commons.wikimedia.org/wiki/Special:FilePath/Circuit%20of%20the%20Americas%2C%20April%2022%2C%202018%20SkySat%20%28cropped2%29.jpg?width=960", 10: "https://commons.wikimedia.org/wiki/Special:FilePath/Las%20Vegas%20Strip%20at%20night%202023.jpg?width=960", 11: "https://commons.wikimedia.org/wiki/Special:FilePath/Autodromo%20aerea%20poster.jpg?width=960", 12: "https://commons.wikimedia.org/wiki/Special:FilePath/Yas%20Marina%20Circuit%2C%20October%2012%2C%202018%20SkySat%20%28cropped%29.jpg?width=960"};
-const calendarFlags={1:'🇦🇺',2:'🇸🇦',3:'🇬🇧',4:'🇧🇪',5:'🇳🇱',6:'❔',7:'🇪🇸',8:'🇸🇬',9:'🇺🇸',10:'🇺🇸',11:'🇮🇹',12:'🇦🇪'};
-const calendarMobileNames={1:'Melbourne',2:'Jeddah',3:'Silverstone',4:'Spa-Francorchamps',5:'Zandvoort',6:'Brasile / Canada',7:'Barcellona',8:'Singapore',9:'Austin',10:'Las Vegas',11:'Imola',12:'Abu Dhabi'};
+const circuitCatalog=[
+ ["Melbourne", "🇦🇺", "australia|melbourne|albert park", "Albert Park & Australia Grand Prix Circuit.jpg"],
+ ["Jeddah", "🇸🇦", "arabia saudita|jeddah", "Jeddah Corniche Circuit viewed from above.png"],
+ ["Silverstone", "🇬🇧", "silverstone|gran bretagna|regno unito", "Silverstone Circuit (14624952224).jpg"],
+ ["Spa-Francorchamps", "🇧🇪", "spa|belgio", "Circuit de Spa-Francorchamps, April 22, 2018 SkySat (cropped).jpg"],
+ ["Zandvoort", "🇳🇱", "zandvoort|olanda|paesi bassi", "Circuit Park Zandvoort aerial photo.jpg"],
+ ["Barcellona", "🇪🇸", "barcellona|barcelona|spagna|catalunya", "Circuit de Barcelona-Catalunya, April 19, 2018 SkySat (cropped).jpg"],
+ ["Singapore", "🇸🇬", "singapore|marina bay", "Marina Bay Street Circuit, May 8, 2018 SkySat (cropped).jpg"],
+ ["Austin", "🇺🇸", "austin|americas|cota", "Circuit of the Americas, April 22, 2018 SkySat (cropped2).jpg"],
+ ["Las Vegas", "🇺🇸", "las vegas", "Las Vegas Strip at night 2023.jpg"],
+ ["Imola", "🇮🇹", "imola|emilia romagna", "Autodromo aerea poster.jpg"],
+ ["Abu Dhabi", "🇦🇪", "abu dhabi|yas marina", "Yas Marina Circuit, October 12, 2018 SkySat (cropped).jpg"],
+ ["Interlagos", "🇧🇷", "interlagos|brasile|sao paulo", "Vista aérea del Autódromo José Carlos Pace 01.jpg"],
+ ["Montréal", "🇨🇦", "montreal|canada|gilles villeneuve", null],
+ ["Suzuka", "🇯🇵", "suzuka|giappone", "Suzuka International Racing Course, July 10, 2018 SkySat (cropped).jpg"],
+ ["Spielberg", "🇦🇹", "spielberg|austria|red bull ring", "Luftaufnahme (c)Red Bull Ring.jpg"],
+ ["Mystery GP", "❔", "mystery|sorpresa", null]
+].map(([name,flag,aliases,file])=>({
+ name,flag,aliases:aliases.split('|'),
+ image:file?'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=960':'mystery.svg',
+ source:file?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replaceAll(' ','_')):''
+}));
+function circuitInfo(name){
+ const normalized=' '+String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
+ return circuitCatalog.find(circuit=>circuit.aliases.some(alias=>normalized.includes(' '+alias+' ')));
+}
+function circuitImage(name){return circuitInfo(name)?.image||'mystery.svg'}
+function updateCircuitPreview(input){
+ const preview=$('#admin-circuit-preview');
+ const circuit=circuitInfo(input.value);
+ preview.hidden=!input.value.trim();
+ const image=preview.querySelector('img');
+ image.src=circuitImage(input.value);
+ const source=preview.querySelector('a');
+ source.hidden=!circuit?.source;
+ if(circuit?.source)source.href=circuit.source;
+}
 async function loadCalendarRaceTimes(panel){
  const raceId=encodeURIComponent(panel.dataset.calendarTimesRace);
  const fields=panel.querySelectorAll('[data-calendar-time-driver]');
@@ -198,18 +232,24 @@ function renderCalendar(races,results){
  const next=rounds.find(n=>byRound.get(n).some(r=>r.race_date&&String(r.race_date).slice(0,10)>=today&&r.status!=='official'))??null;
  const completed=rounds.filter(n=>byRound.get(n).every(r=>r.status==='official')).length;
  $('#calendar-summary').textContent=`${rounds.length} ROUND · ${completed} CONCLUSI`;
- const circuitFor=rr=>rr.some(r=>Number(r.round_number)===6)?'Mystery GP · Brasile / Canada':rr.find(r=>r.circuit)?.circuit||'Circuito da definire';
+ const circuitNames=rr=>[...new Set(rr.map(r=>r.circuit).filter(Boolean))];
+ const circuitFor=rr=>circuitNames(rr).join(' / ')||'Circuito da definire';
  $('#calendar-table').innerHTML=rounds.map(n=>{
   const rr=byRound.get(n),done=rr.every(r=>r.status==='official'),isNext=n===next;
+  const names=circuitNames(rr);
+  const pictures=[...new Set((names.length?names:['']).map(circuitImage))];
+  const circuits=names.map(circuitInfo);
+  const flags=[...new Set(circuits.map(circuit=>circuit?.flag||'🏁'))].join(' ');
+  const mobileTitle=names.map((name,index)=>circuits[index]?.name||name).join(' / ');
   const hasScheduledRace=rr.some(r=>r.status==='scheduled'&&!calendarAwaitingResults(r,today));
   const badge=done?'CONCLUSO':isNext?'PROSSIMO ROUND':!hasScheduledRace&&rr.some(r=>calendarAwaitingResults(r,today))?'IN ATTESA DEI RISULTATI':'IN PROGRAMMA';
   const leagues=['A','B'].map(l=>{
    const r=rr.find(x=>x.league===l);
-   return `<div class="calendar-league"><span class="calendar-league-name">LEGA ${l}${n===6?(l==='A'?' · 🇨🇦 CANADA':' · 🇧🇷 BRASILE'):''}</span><span class="calendar-league-date">${r?esc(calendarDate(r.race_date)):'Non programmata'}</span><span class="calendar-league-status ${r?.status==='official'?'is-done':''}">${esc(calendarStatus(r,today))}</span></div>`;
+   return `<div class="calendar-league"><span class="calendar-league-name">LEGA ${l}${r&&names.length>1?` · ${esc(circuitInfo(r.circuit)?.name||r.circuit)}`:''}</span><span class="calendar-league-date">${r?esc(calendarDate(r.race_date)):'Non programmata'}</span><span class="calendar-league-status ${r?.status==='official'?'is-done':''}">${esc(calendarStatus(r,today))}</span></div>`;
   }).join('');
   return `<button type="button" class="calendar-card ${isNext?'calendar-card-next':''} ${done?'calendar-card-done':''} ${calendarSelectedRound===n?'calendar-card-active':''}" data-calendar-round="${n}" aria-expanded="${calendarSelectedRound===n?'true':'false'}">
-    <div class="calendar-card-top"><span><span class="calendar-country-flag" aria-label="Bandiera del paese ospitante">${calendarFlags[n]||'🏁'}</span> ROUND ${String(n).padStart(2,'0')}<span class="calendar-mobile-track"> – ${esc(calendarMobileNames[n]||circuitFor(rr))}</span></span><span class="calendar-card-badge">${badge}</span></div>
-    <div class="calendar-card-art" aria-hidden="true"><img src="${calendarPhotos[n]||'mystery.svg'}" alt="Vista del circuito" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'"><span class="calendar-art-number">${String(n).padStart(2,'0')}</span></div>
+    <div class="calendar-card-top"><span><span class="calendar-country-flag" aria-label="Bandiera del paese ospitante">${flags||'🏁'}</span> ROUND ${String(n).padStart(2,'0')}<span class="calendar-mobile-track"> – ${esc(mobileTitle||circuitFor(rr))}</span></span><span class="calendar-card-badge">${badge}</span></div>
+    <div class="calendar-card-art" aria-hidden="true"><div class="calendar-circuit-images">${pictures.map(src=>`<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'">`).join('')}</div><span class="calendar-art-number">${String(n).padStart(2,'0')}</span></div>
     <div class="calendar-card-main"><h3>${esc(circuitFor(rr))}</h3><p>HYDRA GRAND PRIX</p></div>
     <div class="calendar-leagues">${leagues}</div><div class="calendar-card-foot">${hasScheduledRace?'CONFERMA PRESENZA':'DETTAGLI E RISULTATI'} <span>↗</span></div></button>`;
  }).join('')||'<p class="empty">Nessun Gran Premio ancora inserito.</p>';
@@ -523,7 +563,11 @@ function editRow(row){selected=row;const table=$('#edit-entity').value;if(table=
  $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.edit===id)));
 }$('#edit-title').textContent=table==='hydra_teams'&&row?`${row.name} · Dati e COIN`:row?`Modifica record #${row.id}`:'Nuovo record';const editingTeam=table==='hydra_teams'&&Boolean(row);
 $('#edit-save').textContent=editingTeam?'Salva saldo COIN':'Salva';
-$('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
+$('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(key==='circuit')return `<label class="field">Circuito<input name="circuit" list="admin-circuit-options" required value="${esc(row?.circuit??'')}"></label><datalist id="admin-circuit-options">${circuitCatalog.map(circuit=>`<option value="${esc(circuit.name)}"></option>`).join('')}</datalist><div id="admin-circuit-preview" hidden><img alt="Anteprima circuito" onerror="this.onerror=null;this.src='mystery.svg'"><a target="_blank" rel="noopener noreferrer">Fonte e attribuzione</a></div>`;if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_races'){
+ const input=$('#edit-fields input[name="circuit"]');
+ input.addEventListener('input',()=>updateCircuitPreview(input));
+ updateCircuitPreview(input);
+}if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
 function renderTeamCoinHistory(team){
  const panel=$('#team-coin-history');
  panel.hidden=!team;
