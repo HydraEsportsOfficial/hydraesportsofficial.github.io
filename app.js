@@ -463,7 +463,7 @@ function renderAdmin(){
  const table=$('#edit-entity').value;
  const isDrivers=table==='hydra_drivers';
  $('#team-roster-editor').hidden=true;
- $('#team-pu-editor').hidden=true;
+ $('#admin-team-watermark').hidden=true;
  const items=data[table]||[];
  driverEditMode=null;
  selected=null;
@@ -477,7 +477,7 @@ function renderAdmin(){
  }
  if(table==='hydra_teams'){
   const list=$('#edit-list');
-  list.innerHTML=`<p class="muted">Seleziona una scuderia per gestire COIN, piloti e Power Unit.</p><div class="admin-team-picker" role="group" aria-label="Seleziona scuderia">${items.map(team=>`
+  list.innerHTML=`<div class="admin-team-picker" role="group" aria-label="Seleziona scuderia">${items.map(team=>`
    <button type="button" data-edit="${esc(team.id)}" style="--team-accent:${hydraTeamColor(team.name)}" aria-pressed="false">
     <span aria-hidden="true">${hydraTeamMark(team)}</span>
     <strong>${esc(team.name)}</strong>
@@ -499,25 +499,37 @@ function editRow(row){selected=row;const table=$('#edit-entity').value;if(table=
  if(teamSelect.value!==id)$('#roster-message').textContent='';
  renderRosterAdmin(id);
  $('#team-roster-editor').hidden=!row;
- renderTeamPowerUnits(row);
+ $('#edit-title').hidden=!row;
+ $('#edit-form').hidden=!row;
+ $('#reset-edit').hidden=true;
+ const logo=row&&hydraTeamLogo(row.name);
+ const watermark=$('#admin-team-watermark');
+ watermark.hidden=!logo;
+ if(logo)watermark.src=logo;
  $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.edit===id)));
 }$('#edit-title').textContent=table==='hydra_teams'&&row?`${row.name} · Dati e COIN`:row?`Modifica record #${row.id}`:'Nuovo record';const editingTeam=table==='hydra_teams'&&Boolean(row);
 $('#edit-save').textContent=editingTeam?'Salva saldo COIN':'Salva';
 $('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
+const rosterPowerUnitSlots={A:{1:1,2:2},B:{1:3,2:4}};
+
 function renderTeamPowerUnits(team){
- const panel=$('#team-pu-editor');
- panel.hidden=!team;
- if(!team)return;
- const root=$('#team-pu-slots');
- const slots=(data.hydra_team_power_units||[]).filter(slot=>String(slot.team_id)===String(team.id)).sort((a,b)=>a.slot-b.slot);
- root.innerHTML=slots.map(slot=>`<form class="admin-team-pu-slot" aria-label="PU ${esc(slot.slot)}">
-  <h4>PU ${esc(slot.slot)}</h4>
-  <label class="field">Residue<input name="remaining" type="number" min="0" max="10" required value="${esc(slot.remaining)}"></label>
-  <label class="field">Totali<input name="total" type="number" min="2" max="10" required value="${esc(slot.total)}"></label>
-  <button type="submit">Salva PU ${esc(slot.slot)}</button><p class="muted" role="status"></p>
- </form>`).join('')||'<p class="muted">Nessuno slot Power Unit configurato per questa scuderia.</p>';
- root.querySelectorAll('form').forEach((form,index)=>{
-  const slot=slots[index];
+ const slots=(data.hydra_team_power_units||[]).filter(slot=>String(slot.team_id)===String(team.id));
+ $('#roster-current').querySelectorAll('[data-roster-pu]').forEach(mount=>{
+  const number=Number(mount.dataset.rosterPu);
+  const slot=slots.find(item=>Number(item.slot)===number);
+  if(!slot){
+   mount.textContent=`PU ${number} · Slot non configurato`;
+   return;
+  }
+  mount.innerHTML=`<form class="admin-team-pu-slot" aria-label="PU ${number}">
+   <h5>PU ${number}</h5>
+   <div class="admin-seat-pu-fields">
+    <label class="field">Residue<input name="remaining" type="number" min="0" max="10" required value="${esc(slot.remaining)}"></label>
+    <label class="field">Totali<input name="total" type="number" min="2" max="10" required value="${esc(slot.total)}"></label>
+   </div>
+   <button type="submit">Salva PU ${number}</button><p class="muted" role="status"></p>
+  </form>`;
+  const form=mount.querySelector('form');
   form.onsubmit=async event=>{
    event.preventDefault();
    const values=new FormData(form),remaining=Number(values.get('remaining')),total=Number(values.get('total'));
@@ -548,6 +560,7 @@ $('#edit-entity').onchange=()=>{
 };
 $('#reset-edit').onclick=()=>editRow(null);
 $('#edit-form').onsubmit=async e=>{e.preventDefault();const table=$('#edit-entity').value;
+if(table==='hydra_teams'&&!selected)return;
 if(table==='hydra_drivers'&&!(driverEditMode==='create'&&!selected||driverEditMode==='edit'&&selected))return;
 const payload={};for(const [key,type] of schema[table]){if(table==='hydra_teams'&&selected&&key==='name')continue;const raw=new FormData(e.target).get(key);payload[key]=raw===''?null:(type==='number'||type.startsWith('fk:')?Number(raw):raw)}if(table==='hydra_drivers'&&payload.race_number!=null){const num=payload.race_number;if(!Number.isInteger(num)||num<1||num>99){$('#admin-status').textContent='Il numero di gara deve essere compreso tra 1 e 99.';return}const duplicate=(data.hydra_drivers||[]).find(d=>!d.archived&&Number(d.race_number)===num&&String(d.id)!==String(selected?.id)&&String(d.gamertag||'').trim().toLocaleLowerCase('it')!==String(payload.gamertag||'').trim().toLocaleLowerCase('it'));if(duplicate){$('#admin-status').textContent='Numero '+num+' già assegnato a '+duplicate.gamertag+'.';return}}if(table==='hydra_drivers'&&selected&&(payload.team_id!==selected.team_id||payload.league!==selected.league))payload.roster_seat=null;const path=`/rest/v1/${table}`+(selected?`?id=eq.${selected.id}`:'');try{await request(path,{method:selected?'PATCH':'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(payload)});$('#admin-status').textContent='Salvato correttamente.';await load()}catch(err){$('#admin-status').textContent='Errore: '+err.message}};
 (async()=>{await load();const stored=sessionStorage.getItem('hydra_session');if(stored){try{const s=JSON.parse(stored);const r=await request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:s.refresh_token})});token=r.access_token;sessionStorage.setItem('hydra_session',JSON.stringify({access_token:r.access_token,refresh_token:r.refresh_token}));await checkAdmin()}catch{sessionStorage.removeItem('hydra_session')}}})();
@@ -648,17 +661,18 @@ function renderRosterAdmin(teamId){
    <div class="admin-league-seats">${[1,2].map(seat=>{
     const driver=members.find(member=>Number(member.roster_seat)===seat);
     const options=driver?[driver]:candidates.filter(candidate=>candidate.league===league);
-    return `<label class="admin-league-seat"><span>Posto ${seat}</span>
-     <select aria-label="Lega ${league}, posto ${seat}" data-seat-number="${seat}" data-seat-league="${league}" data-current-driver="${esc(driver?.id??'')}">
+    return `<div class="admin-league-seat"><label><span>Posto ${league}${seat}</span>
+     <select aria-label="Posto ${league}${seat}" data-seat-number="${seat}" data-seat-league="${league}" data-current-driver="${esc(driver?.id??'')}">
       <option value="">Posto libero</option>
       ${options.map(option=>`<option value="${esc(option.id)}" ${option===driver?'selected':''}>${esc(option.gamertag)}${driver?'':` · ${esc(teams.find(t=>t.id===option.team_id)?.name||'WILD')}`}</option>`).join('')}
-     </select></label>`;
+     </select></label><div data-roster-pu="${rosterPowerUnitSlots[league][seat]}"></div></div>`;
    }).join('')}</div>
   </section>`;
  }).join('');
  $('#roster-current').querySelectorAll('[data-seat-league]').forEach(control=>{
   control.onchange=()=>saveRosterSeat(control,team);
  });
+ renderTeamPowerUnits(team);
  $('#roster-tp').value=team.team_principal_name||drivers.find(d=>d.id===team.team_principal_driver_id)?.gamertag||'';
 }
 async function rosterPatch(path,payload){const rows=await request(path,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});if(!Array.isArray(rows)||rows.length!==1)throw Error('Aggiornamento non confermato. Controlla i permessi.')}

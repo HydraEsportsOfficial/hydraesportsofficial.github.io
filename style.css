@@ -796,3 +796,21 @@ body:has(.page.active)::after{
 .admin-league-seat{display:grid;gap:4px;padding:8px;border-radius:7px;background:#07132180;overflow-wrap:anywhere}
 .admin-league-seat span{font-size:.8rem}
 .admin-league-seat select{width:100%;min-width:0;padding:7px 4px;font-size:.86rem}
+
+.admin-team-picker{grid-auto-rows:1fr}
+.admin-team-picker button{min-height:120px}
+.admin-team-picker .team-mini-logo{width:88px;height:53px;padding:2px!important}
+.admin-team-details{position:relative;isolation:isolate}
+#admin-team-watermark:not([hidden]){
+ position:absolute;z-index:-1;inset:0;margin:auto;width:min(78%,540px);height:85%;
+ object-fit:contain;opacity:.13;filter:grayscale(1) brightness(0) invert(1);pointer-events:none;
+}
+.admin-league-card{background:#172f4dd9}
+.admin-league-card-b{background:#153b32d9}
+.admin-league-seat{align-content:start}
+.admin-league-seat>label{display:grid;gap:4px}
+.admin-league-seat .admin-team-pu-slot{padding:8px;margin-top:5px;background:#142a43a0}
+.admin-team-pu-slot h5{margin:0 0 6px;color:#f1d59c}
+.admin-seat-pu-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.admin-seat-pu-fields .field{min-width:0;font-size:.75rem}
+.admin-seat-pu-fields input{padding:5px 3px}
