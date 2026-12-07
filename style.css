@@ -763,3 +763,15 @@ body:has(.page.active)::after{
  .admin-section-nav button{white-space:normal}
  .admin-data-nav:not([hidden]){grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+.admin-team-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;margin:16px 0 24px}
+.admin-team-picker button{
+ display:grid;place-items:center;align-content:center;gap:6px;min-height:104px;
+ padding:12px 8px;border:1px solid #38516b;border-block-end:3px solid var(--team-accent);
+ border-radius:11px;color:#f4f6fa;background:#142a43;
+ background:linear-gradient(145deg,color-mix(in srgb,var(--team-accent) 24%,#142a43),#101e31);
+ text-align:center;overflow-wrap:anywhere;cursor:pointer;
+}
+.admin-team-picker .team-mini-logo{width:64px;height:40px;border:0!important}
+.admin-team-picker button:hover{filter:brightness(1.15)}
+.admin-team-picker button:focus-visible,.admin-team-picker button[aria-pressed="true"]{outline:2px solid #f1d59c;outline-offset:2px}
