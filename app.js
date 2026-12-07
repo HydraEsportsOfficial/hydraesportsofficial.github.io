@@ -640,6 +640,7 @@ function renderRosterAdmin(teamId){
  sel.value=prev;
  const team=teams.find(t=>String(t.id)===sel.value);if(!team)return;
  const current=drivers.filter(d=>d.team_id===team.id);
+ const candidates=drivers.filter(d=>!d.archived&&d.team_id!==team.id).sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
  $('#roster-current').innerHTML=['A','B'].map(league=>{
   const members=current.filter(driver=>!driver.archived&&driver.league===league)
    .sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
@@ -647,30 +648,61 @@ function renderRosterAdmin(teamId){
    <h4>Lega ${league} <small>${members.length}/2 titolari</small></h4>
    <div class="admin-league-seats">${Array.from({length:Math.max(2,members.length)},(_,index)=>{
     const driver=members[index];
-    return `<div class="admin-league-seat"><span>Posto ${index+1}</span><strong>${driver?esc(driver.gamertag):'Libero'}</strong></div>`;
+    const options=driver?[driver]:candidates.filter(candidate=>candidate.league===league);
+    return `<label class="admin-league-seat"><span>Posto ${index+1}</span>
+     <select aria-label="Lega ${league}, posto ${index+1}" data-seat-league="${league}" data-current-driver="${esc(driver?.id??'')}">
+      <option value="">Posto libero</option>
+      ${options.map(option=>`<option value="${esc(option.id)}" ${option===driver?'selected':''}>${esc(option.gamertag)}${driver?'':` · ${esc(teams.find(t=>t.id===option.team_id)?.name||'WILD')}`}</option>`).join('')}
+     </select></label>`;
    }).join('')}</div>
   </section>`;
  }).join('');
- const ds=$('#roster-driver'),old=ds.value;
- ds.innerHTML='<option value="">Seleziona pilota</option>'+drivers.filter(d=>!d.archived).sort((a,b)=>a.gamertag.localeCompare(b.gamertag)).map(d=>`<option value="${d.id}">${esc(d.gamertag)} · ${esc(d.league)} · ${esc(nameOf('hydra_teams',d.team_id)||'WILD')}</option>`).join('');
- if(drivers.some(d=>String(d.id)===old))ds.value=old;
+ $('#roster-current').querySelectorAll('[data-seat-league]').forEach(control=>{
+  control.onchange=()=>saveRosterSeat(control,team);
+ });
  $('#roster-tp').value=team.team_principal_name||drivers.find(d=>d.id===team.team_principal_driver_id)?.gamertag||'';
 }
 async function rosterPatch(path,payload){const rows=await request(path,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify(payload)});if(!Array.isArray(rows)||rows.length!==1)throw Error('Aggiornamento non confermato. Controlla i permessi.')}
-$('#roster-release').onclick=async()=>{
- const d=(data.hydra_drivers||[]).find(d=>String(d.id)===$('#roster-driver').value),t=Number($('#roster-team').value);
- if(!d||d.team_id!==t)return $('#roster-message').textContent='Seleziona un titolare di questa scuderia.';
- if(!confirm(`Svincolare ${d.gamertag}? Diventerà WILD, senza cancellare lo storico.`))return;
- try{await rosterPatch(`/rest/v1/hydra_drivers?id=eq.${d.id}`,{team_id:null});const team=(data.hydra_teams||[]).find(x=>x.id===t);if(team?.team_principal_driver_id===d.id)await rosterPatch(`/rest/v1/hydra_teams?id=eq.${t}`,{team_principal_driver_id:null});$('#roster-message').textContent='Pilota svincolato.';await load()}catch(e){$('#roster-message').textContent=e.message}
-};
-$('#roster-sign').onclick=async()=>{
- const d=(data.hydra_drivers||[]).find(d=>String(d.id)===$('#roster-driver').value),t=Number($('#roster-team').value);
- if(!d||!t)return $('#roster-message').textContent='Seleziona scuderia e pilota.';
- if(d.archived)return $('#roster-message').textContent='Riattiva prima il pilota.';if(d.team_id===t)return $('#roster-message').textContent='Pilota già titolare.';
- if((data.hydra_drivers||[]).filter(x=>x.team_id===t&&x.league===d.league).length>=2)return $('#roster-message').textContent=`Lega ${d.league}: svincola prima un titolare.`;
- if(!confirm(`Ingaggiare ${d.gamertag} nella scuderia selezionata?`))return;
- try{await rosterPatch(`/rest/v1/hydra_drivers?id=eq.${d.id}`,{team_id:t});const old=(data.hydra_teams||[]).find(x=>x.id===d.team_id);if(old?.team_principal_driver_id===d.id)await rosterPatch(`/rest/v1/hydra_teams?id=eq.${old.id}`,{team_principal_driver_id:null});$('#roster-message').textContent='Ingaggio completato.';await load()}catch(e){$('#roster-message').textContent=e.message}
-};
+let rosterSeatSaving=false;
+async function saveRosterSeat(control,team){
+ const previous=control.dataset.currentDriver;
+ const next=control.value;
+ const league=control.dataset.seatLeague;
+ control.value=previous;
+ if(rosterSeatSaving||$('#roster-team').value!==String(team.id)||next===previous)return;
+ const drivers=data.hydra_drivers||[];
+ const driver=drivers.find(item=>String(item.id)===(previous||next));
+ const releasing=Boolean(previous);
+ if(!driver||driver.archived||driver.league!==league)return;
+ if(releasing?(next||driver.team_id!==team.id):driver.team_id===team.id)return;
+ const status=$('#roster-message');
+ if(!releasing&&drivers.filter(item=>item.team_id===team.id&&item.league===league).length>=2){
+  status.textContent=`Lega ${league}: entrambi i posti sono occupati.`;
+  return;
+ }
+ const source=(data.hydra_teams||[]).find(item=>item.id===driver.team_id);
+ const question=releasing?`Svincolare ${driver.gamertag}? Diventerà WILD.`
+  :source?`Trasferire ${driver.gamertag} da ${source.name} a ${team.name}?`
+  :`Ingaggiare ${driver.gamertag} in ${team.name}?`;
+ if(!confirm(question))return;
+ rosterSeatSaving=true;
+ const controls=$('#roster-current').querySelectorAll('[data-seat-league]');
+ controls.forEach(select=>select.disabled=true);
+ const teamFilter=driver.team_id==null?'is.null':`eq.${driver.team_id}`;
+ try{
+  await rosterPatch(`/rest/v1/hydra_drivers?id=eq.${driver.id}&team_id=${teamFilter}&league=eq.${league}&archived=eq.false`,{team_id:releasing?null:team.id});
+  if(source?.team_principal_driver_id===driver.id){
+   await rosterPatch(`/rest/v1/hydra_teams?id=eq.${source.id}&team_principal_driver_id=eq.${driver.id}`,{team_principal_driver_id:null});
+  }
+  status.textContent=releasing?'Pilota svincolato.':source?'Trasferimento completato.':'Ingaggio completato.';
+ }catch(error){
+  status.textContent=error.message;
+ }finally{
+  await load();
+  rosterSeatSaving=false;
+  controls.forEach(select=>select.disabled=false);
+ }
+}
 $('#roster-save-tp').onclick=async()=>{
  const id=Number($('#roster-team').value),v=$('#roster-tp').value.trim();
  if(!id)return;
