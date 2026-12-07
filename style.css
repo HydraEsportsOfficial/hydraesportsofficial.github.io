@@ -859,3 +859,12 @@ body:has(.page.active)::after{
 .admin-team-details[data-selected-team] .admin-team-pu-slot button{
  width:100%;padding-inline:6px;text-wrap:balance;font-size:.85rem;
 }
+
+.admin-coin-history summary{cursor:pointer;font-weight:800;color:#f5d894}
+.admin-coin-history-list{list-style:none;padding:0;margin:12px 0 0}
+.admin-coin-history-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #38516b}
+.admin-coin-history-list li>div{min-width:0;overflow-wrap:anywhere}
+.admin-coin-history-list small{display:block;color:#a6b4c6;margin-top:3px}
+.admin-coin-history-list b{white-space:nowrap}
+.admin-coin-history-list .coin-credit{color:#8ce4ad}
+.admin-coin-history-list .coin-debit{color:#ffaaa6}

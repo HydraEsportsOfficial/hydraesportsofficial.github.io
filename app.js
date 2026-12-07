@@ -463,6 +463,7 @@ function renderAdmin(){
  const table=$('#edit-entity').value;
  const isDrivers=table==='hydra_drivers';
  $('#team-roster-editor').hidden=true;
+ $('#team-coin-history').hidden=true;
  $('#admin-team-watermark').hidden=true;
  $('#admin-team-watermark').parentElement.removeAttribute('data-selected-team');
  const items=data[table]||[];
@@ -500,6 +501,7 @@ function editRow(row){selected=row;const table=$('#edit-entity').value;if(table=
  if(teamSelect.value!==id)$('#roster-message').textContent='';
  renderRosterAdmin(id);
  $('#team-roster-editor').hidden=!row;
+ renderTeamCoinHistory(row);
  $('#edit-title').hidden=!row;
  $('#edit-form').hidden=!row;
  $('#reset-edit').hidden=true;
@@ -515,6 +517,27 @@ function editRow(row){selected=row;const table=$('#edit-entity').value;if(table=
 }$('#edit-title').textContent=table==='hydra_teams'&&row?`${row.name} · Dati e COIN`:row?`Modifica record #${row.id}`:'Nuovo record';const editingTeam=table==='hydra_teams'&&Boolean(row);
 $('#edit-save').textContent=editingTeam?'Salva saldo COIN':'Salva';
 $('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
+function renderTeamCoinHistory(team){
+ const panel=$('#team-coin-history');
+ panel.hidden=!team;
+ if(!team)return;
+ const teamId=String(team.id);
+ if(panel.dataset.teamId!==teamId)panel.open=false;
+ panel.dataset.teamId=teamId;
+ const races=new Map((data.hydra_races||[]).map(race=>[String(race.id),race]));
+ const movements=(data.hydra_resource_events||[])
+  .filter(event=>String(event.team_id)===teamId&&Number(event.coin_delta))
+  .sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||Number(b.id)-Number(a.id));
+ $('#team-coin-history-list').innerHTML=movements.length?`<ul class="admin-coin-history-list">${movements.map(event=>{
+  const race=races.get(String(event.race_id));
+  const amount=Number(event.coin_delta);
+  const date=event.created_at?italyDate(event.created_at):'Data non disponibile';
+  return `<li><div><strong>${esc(event.reason||'Causale non indicata')}</strong>
+   <small>${esc(date)}${race?` · ${esc(race.circuit)} · Lega ${esc(race.league)}`:''}</small></div>
+   <b class="${amount>0?'coin-credit':'coin-debit'}">${amount>0?'+':''}${esc(amount.toLocaleString('it-IT'))} COIN</b></li>`;
+ }).join('')}</ul>`:'<p class="muted">Nessun movimento COIN registrato per questa scuderia.</p>';
+}
+
 const rosterPowerUnitSlots={A:{1:1,2:2},B:{1:3,2:4}};
 
 function renderTeamPowerUnits(team){
