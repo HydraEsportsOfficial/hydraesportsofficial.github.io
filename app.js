@@ -482,11 +482,18 @@ function renderAdmin(){
   list.innerHTML=`<div class="admin-team-picker" role="group" aria-label="Seleziona scuderia">${items.map(team=>`
    <button type="button" data-edit="${esc(team.id)}" style="--team-accent:${hydraTeamColor(team.name)}" aria-pressed="false">
     <span aria-hidden="true">${hydraTeamMark(team)}</span>
-    <strong>${esc(team.name)}</strong>
+    <strong class="admin-team-full-name">${esc(team.name)}</strong>
+    <strong class="admin-team-short-name">${esc(team.name.match(/Racing Bulls|Aston Martin|Red Bull|Alpine|Audi|Cadillac|Ferrari|Haas|McLaren|Mercedes|Williams/i)?.[0]||team.name)}</strong>
    </button>`).join('')}</div>`;
   list.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>{
    const team=items.find(item=>String(item.id)===button.dataset.edit);
-   if(team)editRow(team);
+   if(!team)return;
+   editRow(team);
+   if(matchMedia('(max-width:760px)').matches){
+    $('#edit-title').closest('.admin-team-details').scrollIntoView({
+     block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'
+    });
+   }
   });
   editRow(items.find(team=>String(team.id)===$("#roster-team").value)||null);
   return;

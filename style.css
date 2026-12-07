@@ -868,3 +868,20 @@ body:has(.page.active)::after{
 .admin-coin-history-list b{white-space:nowrap}
 .admin-coin-history-list .coin-credit{color:#8ce4ad}
 .admin-coin-history-list .coin-debit{color:#ffaaa6}
+
+.admin-team-picker .admin-team-short-name{display:none}
+@media(max-width:760px){
+ .admin-section-nav{gap:4px;padding:8px}
+ .admin-section-nav button{padding:9px 7px;font-size:.88rem}
+ .admin-data-nav:not([hidden]){margin-inline-start:6px;padding-inline-start:8px;border-inline-start:2px solid #aa8747}
+ .admin-section-nav .admin-data-nav button{padding:7px;font-size:.82rem}
+ .admin-team-picker{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .admin-team-picker button{min-height:80px;padding:7px 4px;gap:4px}
+ .admin-team-picker .team-mini-logo{width:63px;height:36px}
+ .admin-team-picker .admin-team-full-name{display:none}
+ .admin-team-picker .admin-team-short-name{display:block;font-size:.8rem}
+ .admin-team-details{scroll-margin-top:12px}
+ .admin-league-seats{grid-template-columns:minmax(0,1fr)}
+ .admin-team-details[data-selected-team] .admin-league-seat select{font-size:.92rem}
+ .admin-seat-pu-fields{align-items:end}
+}
