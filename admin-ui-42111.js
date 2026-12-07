@@ -2,7 +2,51 @@
 (()=>{
 'use strict';
 const nav=document.querySelector('.admin-section-nav');
-if(nav){nav.addEventListener('click',e=>{const b=e.target.closest('[data-admin-tab]');if(!b)return;const key=b.dataset.adminTab;nav.querySelectorAll('[data-admin-tab]').forEach(x=>{const on=x===b;x.classList.toggle('active',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});document.querySelectorAll('[data-admin-panel]').forEach(p=>p.hidden=p.dataset.adminPanel!==key);const title=document.querySelector('#admin .section-head');if(title)title.scrollIntoView({block:'start',behavior:'smooth'});});}
+if(nav){
+ const submenu=document.getElementById('admin-data-nav');
+ const dataTab=nav.querySelector('[data-admin-tab="data"]');
+ const entity=document.getElementById('edit-entity');
+ const heading=document.getElementById('admin-data-heading');
+ const links=Array.from(entity.options,option=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.dataset.adminEntity=option.value;
+  button.textContent=option.textContent;
+  submenu.append(button);
+  return button;
+ });
+ function selectEntity(value){
+  if(entity.value!==value){
+   entity.value=value;
+   entity.dispatchEvent(new Event('change'));
+  }
+  links.forEach(link=>{
+   const active=link.dataset.adminEntity===entity.value;
+   link.classList.toggle('active',active);
+   if(active)link.setAttribute('aria-current','page');
+   else link.removeAttribute('aria-current');
+  });
+  heading.textContent=entity.selectedOptions[0].textContent;
+ }
+ nav.addEventListener('click',e=>{
+  const child=e.target.closest('[data-admin-entity]');
+  if(child){selectEntity(child.dataset.adminEntity);return;}
+  const tab=e.target.closest('[data-admin-tab]');
+  if(!tab)return;
+  const key=tab.dataset.adminTab;
+  nav.querySelectorAll('[data-admin-tab]').forEach(button=>{
+   const active=button===tab;
+   button.classList.toggle('active',active);
+   if(active&&key!=='data')button.setAttribute('aria-current','page');
+   else button.removeAttribute('aria-current');
+  });
+  submenu.hidden=key!=='data';
+  dataTab.setAttribute('aria-expanded',String(key==='data'));
+  if(key==='data')selectEntity(entity.value);
+  document.querySelectorAll('[data-admin-panel]').forEach(panel=>panel.hidden=panel.dataset.adminPanel!==key);
+  document.querySelector('#admin .section-head')?.scrollIntoView({block:'start',behavior:'smooth'});
+ });
+}
 // Alphabetical order for nickname selectors, preserving each original option's value and current selection.
 const collator=new Intl.Collator('it',{sensitivity:'base',numeric:true});
 const raceRoot=document.getElementById('admin-race-rows');

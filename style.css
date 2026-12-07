@@ -755,3 +755,11 @@ body:has(.page.active)::after{
  .driver-editor-actions{grid-template-columns:1fr;gap:12px}
  .driver-editor-actions button[data-driver-edit-mode]{min-height:84px}
 }
+
+.admin-data-nav:not([hidden]){display:grid;gap:4px;padding-inline-start:10px;border-inline-start:1px solid #38516b;margin-inline-start:10px}
+.admin-section-nav .admin-data-nav button{padding:9px 10px;font-size:.92em;white-space:normal}
+@media(max-width:850px){
+ .admin-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}
+ .admin-section-nav button{white-space:normal}
+ .admin-data-nav:not([hidden]){grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
