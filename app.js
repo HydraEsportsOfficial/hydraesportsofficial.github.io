@@ -177,12 +177,50 @@ function circuitInfo(name){
  return circuitCatalog.find(circuit=>circuit.aliases.some(alias=>normalized.includes(' '+alias+' ')));
 }
 function circuitImage(name){return circuitInfo(name)?.image||'mystery.svg'}
+function circuitEditorFields(saved){
+ const known=circuitInfo(saved);
+ return `<label class="field">Circuito<select id="admin-circuit-choice" required>
+  <option value="">Scegli un circuito</option>
+  ${circuitCatalog.map(circuit=>`<option value="${esc(circuit.name)}" ${known===circuit?'selected':''}>${esc(circuit.name)}</option>`).join('')}
+  <option value="custom" ${saved&&!known?'selected':''}>Altro circuito</option>
+ </select></label>
+ <div id="admin-circuit-custom" hidden><label class="field">Nome del circuito
+  <input name="circuit" value="${esc(saved)}">
+ </label></div>
+ <div id="admin-circuit-preview" hidden><img alt="Anteprima circuito"><a target="_blank" rel="noopener noreferrer">Fonte e attribuzione</a></div>`;
+}
+function bindCircuitEditor(saved){
+ const choice=$('#admin-circuit-choice');
+ const custom=$('#admin-circuit-custom');
+ const input=custom.querySelector('input');
+ const known=circuitInfo(saved);
+ let customName=known?'':saved;
+ const sync=()=>{
+  const isCustom=choice.value==='custom';
+  custom.hidden=!isCustom;
+  input.required=isCustom;
+  input.value=isCustom?customName:known?.name===choice.value?saved:choice.value;
+  updateCircuitPreview(input);
+ };
+ choice.addEventListener('change',()=>{
+  sync();
+  if(!custom.hidden)input.focus();
+ });
+ input.addEventListener('input',()=>{
+  customName=input.value;
+  updateCircuitPreview(input);
+ });
+ sync();
+}
 function updateCircuitPreview(input){
  const preview=$('#admin-circuit-preview');
  const circuit=circuitInfo(input.value);
  preview.hidden=!input.value.trim();
  const image=preview.querySelector('img');
- image.src=circuitImage(input.value);
+ if(image.getAttribute('src')!==circuitImage(input.value)){
+  image.onerror=()=>{image.onerror=null;image.src='mystery.svg';};
+  image.src=circuitImage(input.value);
+ }
  const source=preview.querySelector('a');
  source.hidden=!circuit?.source;
  if(circuit?.source)source.href=circuit.source;
@@ -538,7 +576,7 @@ function renderAdmin(){
   editRow(items.find(team=>String(team.id)===$("#roster-team").value)||null);
   return;
  }
- $('#edit-list').innerHTML='<div class="admin-list">'+items.map(r=>`<button type="button" data-edit="${r.id}">${esc(r.name||r.gamertag||r.circuit||r.reason||`Record ${r.id}`)}</button>`).join('')+'</div>';
+ $('#edit-list').innerHTML='<div class="admin-list">'+items.map(r=>`<button type="button" data-edit="${r.id}">${esc(table==='hydra_races'?`R${String(r.round_number).padStart(2,'0')} · Lega ${r.league} · ${r.circuit}`:r.name||r.gamertag||r.circuit||r.reason||`Record ${r.id}`)}</button>`).join('')+'</div>';
  $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>editRow(items.find(item=>String(item.id)===button.dataset.edit)));
  editRow(null);
 }
@@ -563,10 +601,8 @@ function editRow(row){selected=row;const table=$('#edit-entity').value;if(table=
  $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.edit===id)));
 }$('#edit-title').textContent=table==='hydra_teams'&&row?`${row.name} · Dati e COIN`:row?`Modifica record #${row.id}`:'Nuovo record';const editingTeam=table==='hydra_teams'&&Boolean(row);
 $('#edit-save').textContent=editingTeam?'Salva saldo COIN':'Salva';
-$('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(key==='circuit')return `<label class="field">Circuito<input name="circuit" list="admin-circuit-options" required value="${esc(row?.circuit??'')}"></label><datalist id="admin-circuit-options">${circuitCatalog.map(circuit=>`<option value="${esc(circuit.name)}"></option>`).join('')}</datalist><div id="admin-circuit-preview" hidden><img alt="Anteprima circuito" onerror="this.onerror=null;this.src='mystery.svg'"><a target="_blank" rel="noopener noreferrer">Fonte e attribuzione</a></div>`;if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_races'){
- const input=$('#edit-fields input[name="circuit"]');
- input.addEventListener('input',()=>updateCircuitPreview(input));
- updateCircuitPreview(input);
+$('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(key==='circuit')return circuitEditorFields(row?.circuit??'');if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_races'){
+ bindCircuitEditor(row?.circuit??'');
 }if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
 function renderTeamCoinHistory(team){
  const panel=$('#team-coin-history');
