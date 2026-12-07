@@ -775,3 +775,10 @@ body:has(.page.active)::after{
 .admin-team-picker .team-mini-logo{width:64px;height:40px;border:0!important}
 .admin-team-picker button:hover{filter:brightness(1.15)}
 .admin-team-picker button:focus-visible,.admin-team-picker button[aria-pressed="true"]{outline:2px solid #f1d59c;outline-offset:2px}
+
+.admin-team-section:not([hidden]){margin-top:24px;padding-top:18px;border-top:1px solid #38516b}
+.admin-team-pu-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:12px}
+.admin-team-pu-slot{min-width:0;padding:14px;border:1px solid #38516b;border-radius:10px;background:#142a43}
+.admin-team-pu-slot h4{margin:0 0 12px;color:#f1d59c}
+.admin-team-pu-slot input{width:100%;min-width:0}
+.admin-team-pu-slot [role="status"]:empty{display:none}
