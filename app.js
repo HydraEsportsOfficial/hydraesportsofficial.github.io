@@ -413,11 +413,13 @@ let driverEditMode=null;
 
 function renderDriverEditor(items){
  const list=$('#edit-list');
- list.innerHTML=`<p>Come vuoi gestire i profili pilota?</p>
-  <div class="actions">
-   <button type="button" class="secondary" data-driver-edit-mode="create" aria-pressed="false">Crea nuovo profilo</button>
-   <button type="button" class="secondary" data-driver-edit-mode="edit" aria-pressed="false">Modifica un profilo esistente</button>
+ list.innerHTML=`<div class="driver-editor-choice" role="group" aria-labelledby="driver-editor-prompt">
+  <h3 id="driver-editor-prompt">Come vuoi gestire i profili pilota?</h3>
+  <div class="driver-editor-actions">
+   <button type="button" data-driver-edit-mode="create" aria-pressed="false"><span aria-hidden="true">＋</span>Crea nuovo profilo</button>
+   <button type="button" data-driver-edit-mode="edit" aria-pressed="false"><span aria-hidden="true">✎</span>Modifica un profilo esistente</button>
   </div>
+ </div>
   <div id="admin-driver-picker" hidden><label class="field">Seleziona il pilota
    <select><option value="">Scegli un profilo</option>${items.map(driver=>`<option value="${esc(driver.id)}">${esc(driver.gamertag)} · Lega ${esc(driver.league)}${driver.archived?' · Archiviato':''}</option>`).join('')}</select>
   </label></div>`;
@@ -442,7 +444,6 @@ function renderDriverEditor(items){
   driverEditMode=mode;
   choices.forEach(choice=>{
    choice.setAttribute('aria-pressed',String(choice===button));
-   choice.classList.toggle('gold',choice===button);
   });
   picker.hidden=mode!=='edit';
   select.value='';
