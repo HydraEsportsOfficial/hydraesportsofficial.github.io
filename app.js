@@ -409,7 +409,74 @@ function exportDriversCsv(){
 }
 $('#admin-driver-export').addEventListener('click',exportDriversCsv);
 
-function renderAdmin(){renderAvailableRaceNumbers();const table=$('#edit-entity').value,items=table==='hydra_drivers'?[...(data[table]||[])].sort((a,b)=>String(a.gamertag||'').localeCompare(String(b.gamertag||''),'it',{sensitivity:'base',numeric:true})):data[table]||[];$('#admin-driver-export').hidden=table!=='hydra_drivers';if(table==='hydra_team_power_units'){renderPuAdmin();return}$('#edit-list').innerHTML='<div class="admin-list">'+items.map(r=>`<button type="button" data-edit="${r.id}">${esc(r.name||r.gamertag||r.circuit||r.reason||`Record ${r.id}`)}</button>`).join('')+'</div>';document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>editRow(items.find(x=>x.id===Number(b.dataset.edit))));editRow(null)}
+let driverEditMode=null;
+
+function renderDriverEditor(items){
+ const list=$('#edit-list');
+ list.innerHTML=`<p>Come vuoi gestire i profili pilota?</p>
+  <div class="actions">
+   <button type="button" class="secondary" data-driver-edit-mode="create" aria-pressed="false">Crea nuovo profilo</button>
+   <button type="button" class="secondary" data-driver-edit-mode="edit" aria-pressed="false">Modifica un profilo esistente</button>
+  </div>
+  <div id="admin-driver-picker" hidden><label class="field">Seleziona il pilota
+   <select><option value="">Scegli un profilo</option>${items.map(driver=>`<option value="${esc(driver.id)}">${esc(driver.gamertag)} · Lega ${esc(driver.league)}${driver.archived?' · Archiviato':''}</option>`).join('')}</select>
+  </label></div>`;
+ const picker=$('#admin-driver-picker');
+ const select=picker.querySelector('select');
+ const choices=list.querySelectorAll('[data-driver-edit-mode]');
+ const showProfile=row=>{
+  const ready=driverEditMode==='create'||Boolean(row);
+  selected=row;
+  $('#edit-form').hidden=!ready;
+  $('#edit-title').hidden=!ready;
+  if(ready){
+   editRow(row);
+   $('#edit-title').textContent=row?`Modifica ${row.gamertag} · Lega ${row.league}`:'Crea nuovo profilo pilota';
+  }else{
+   $('#edit-fields').replaceChildren();
+  }
+ };
+ choices.forEach(button=>button.onclick=()=>{
+  const mode=button.dataset.driverEditMode;
+  if(driverEditMode===mode)return;
+  driverEditMode=mode;
+  choices.forEach(choice=>{
+   choice.setAttribute('aria-pressed',String(choice===button));
+   choice.classList.toggle('gold',choice===button);
+  });
+  picker.hidden=mode!=='edit';
+  select.value='';
+  $('#admin-status').textContent='';
+  showProfile(null);
+  if(mode==='edit')select.focus();
+ });
+ select.onchange=()=>{
+  $('#admin-status').textContent='';
+  showProfile(items.find(driver=>String(driver.id)===select.value)||null);
+ };
+ showProfile(null);
+}
+
+function renderAdmin(){
+ renderAvailableRaceNumbers();
+ const table=$('#edit-entity').value;
+ const isDrivers=table==='hydra_drivers';
+ const items=data[table]||[];
+ driverEditMode=null;
+ selected=null;
+ $('#admin-driver-export').hidden=!isDrivers;
+ $('#edit-form').hidden=isDrivers;
+ $('#edit-title').hidden=isDrivers;
+ $('#reset-edit').hidden=isDrivers;
+ if(isDrivers){
+  renderDriverEditor([...items].sort((a,b)=>String(a.gamertag||'').localeCompare(String(b.gamertag||''),'it',{sensitivity:'base',numeric:true})));
+  return;
+ }
+ if(table==='hydra_team_power_units'){renderPuAdmin();return}
+ $('#edit-list').innerHTML='<div class="admin-list">'+items.map(r=>`<button type="button" data-edit="${r.id}">${esc(r.name||r.gamertag||r.circuit||r.reason||`Record ${r.id}`)}</button>`).join('')+'</div>';
+ $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>editRow(items.find(item=>String(item.id)===button.dataset.edit)));
+ editRow(null);
+}
 function editRow(row){selected=row;const table=$('#edit-entity').value;$('#edit-title').textContent=row?`Modifica record #${row.id}`:'Nuovo record';$('#edit-fields').innerHTML=schema[table].map(([key,type,label])=>{let control='';if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return `<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
 function renderPuAdmin(){
 const items=data.hydra_team_power_units||[];
@@ -426,7 +493,13 @@ document.querySelectorAll('[data-pu-team]').forEach(b=>b.onclick=()=>{
  $('#edit-form').hidden=false;
 });
 }
-$('#edit-entity').onchange=()=>{if($('#edit-entity').value!=='hydra_team_power_units'){$('#edit-form').hidden=false;$('#reset-edit').hidden=false}renderAdmin()};$('#reset-edit').onclick=()=>editRow(null);$('#edit-form').onsubmit=async e=>{e.preventDefault();const table=$('#edit-entity').value;
+$('#edit-entity').onchange=()=>{
+ $('#admin-status').textContent='';
+ renderAdmin();
+};
+$('#reset-edit').onclick=()=>editRow(null);
+$('#edit-form').onsubmit=async e=>{e.preventDefault();const table=$('#edit-entity').value;
+if(table==='hydra_drivers'&&!(driverEditMode==='create'&&!selected||driverEditMode==='edit'&&selected))return;
 if(table==='hydra_team_power_units'){
  if(!selected)return;
  const form=new FormData(e.target),remaining=Number(form.get('remaining')),total=Number(form.get('total'));
