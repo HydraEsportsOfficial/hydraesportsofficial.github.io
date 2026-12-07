@@ -885,3 +885,16 @@ body:has(.page.active)::after{
  .admin-team-details[data-selected-team] .admin-league-seat select{font-size:.92rem}
  .admin-seat-pu-fields{align-items:end}
 }
+
+.admin-mobile-section-toggle{display:none}
+@media(max-width:760px){
+ .admin-mobile-section-toggle:not([hidden]){
+  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
+  min-height:44px;margin-bottom:12px;padding:10px 12px;border:1px solid #aa8747;
+  border-radius:10px;background:#142a43;color:#f5d894;text-align:left;font-weight:750;
+ }
+ .admin-mobile-section-toggle[aria-expanded="false"]:not([hidden])+.admin-section-nav{display:none}
+ .admin-section-chevron{flex:none;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px}
+ .admin-mobile-section-toggle[aria-expanded="true"] .admin-section-chevron{transform:rotate(225deg);margin-block:4px 0}
+ .admin-data-nav:not([hidden]){background:#142a43;border-radius:4px 8px 8px 4px;padding-block:4px}
+}

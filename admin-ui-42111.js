@@ -3,6 +3,18 @@
 'use strict';
 const nav=document.querySelector('.admin-section-nav');
 if(nav){
+ const toggle=document.getElementById('admin-mobile-section-toggle');
+ const currentSection=toggle.firstElementChild;
+ const mobileLayout=matchMedia('(max-width:760px)');
+ function closeMobileMenu(){
+  toggle.setAttribute('aria-expanded','false');
+  if(mobileLayout.matches)toggle.focus({preventScroll:true});
+ }
+ toggle.hidden=false;
+ toggle.onclick=()=>toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+ nav.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&mobileLayout.matches)closeMobileMenu();
+ });
  const submenu=document.getElementById('admin-data-nav');
  const dataTab=nav.querySelector('[data-admin-tab="data"]');
  const entity=document.getElementById('edit-entity');
@@ -27,10 +39,11 @@ if(nav){
    else link.removeAttribute('aria-current');
   });
   heading.textContent=entity.selectedOptions[0].textContent;
+  currentSection.textContent=`Gestione dati › ${heading.textContent}`;
  }
  nav.addEventListener('click',e=>{
   const child=e.target.closest('[data-admin-entity]');
-  if(child){selectEntity(child.dataset.adminEntity);return;}
+  if(child){selectEntity(child.dataset.adminEntity);closeMobileMenu();return;}
   const tab=e.target.closest('[data-admin-tab]');
   if(!tab)return;
   const key=tab.dataset.adminTab;
@@ -43,6 +56,7 @@ if(nav){
   submenu.hidden=key!=='data';
   dataTab.setAttribute('aria-expanded',String(key==='data'));
   if(key==='data')selectEntity(entity.value);
+  else{currentSection.textContent=tab.textContent.trim();closeMobileMenu();}
   document.querySelectorAll('[data-admin-panel]').forEach(panel=>panel.hidden=panel.dataset.adminPanel!==key);
   document.querySelector('#admin .section-head')?.scrollIntoView({block:'start',behavior:'smooth'});
  });
