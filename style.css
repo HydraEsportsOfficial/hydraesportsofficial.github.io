@@ -782,3 +782,16 @@ body:has(.page.active)::after{
 .admin-team-pu-slot h4{margin:0 0 12px;color:#f1d59c}
 .admin-team-pu-slot input{width:100%;min-width:0}
 .admin-team-pu-slot [role="status"]:empty{display:none}
+
+.admin-coin-card,.admin-tp-card{padding:16px;border:1px solid #aa8747;border-radius:12px;background:#30291c;color:#f5d894}
+.admin-coin-card>span,.admin-tp-card label>span{font-size:1.15rem;font-weight:800}
+.admin-coin-card input{color:#f5d894;font-size:1.25rem;font-weight:800}
+.admin-tp-card{margin-top:18px;background:#17283f;border-color:#516b89}
+#roster-current{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:12px 0}
+.admin-league-card{padding:12px;border:1px solid #527eac;border-radius:12px;background:#172f4d;color:#cee4ff}
+.admin-league-card-b{border-color:#408870;background:#153b32;color:#bcebd7}
+.admin-league-card h4{display:flex;justify-content:space-between;gap:8px;margin:0 0 10px}
+.admin-league-card small{font-weight:500}
+.admin-league-seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.admin-league-seat{display:grid;gap:4px;padding:8px;border-radius:7px;background:#07132180;overflow-wrap:anywhere}
+.admin-league-seat span{font-size:.8rem}
