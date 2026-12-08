@@ -430,7 +430,7 @@ async function loadCalendarRaceTimes(panel){
 
 const calendarColumnsSelect=$('#calendar-columns');
 function applyCalendarColumns(value){
- if(!['2','3','4'].includes(value))return;
+ if(!['2','3','4','5'].includes(value))return;
  calendarColumnsSelect.value=value;
  $('#calendar').style.setProperty('--calendar-columns',value);
 }
