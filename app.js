@@ -704,6 +704,8 @@ function renderSeriesEditor(series){
   lifecycle.querySelector('[data-series-action="activate"]').hidden=series.status!=='draft';
   lifecycle.querySelector('[data-series-action="feature"]').hidden=series.status!=='active'||series.featured;
   lifecycle.querySelector('[data-series-action="archive"]').hidden=series.status!=='active';
+  lifecycle.querySelector('[data-series-action="draft"]').hidden=series.status!=='active'||series.original_championship||
+   adminSeriesRaces.some(race=>String(race.series_id)===String(series.id)&&race.status!=='scheduled');
  }
  if(!series)return;
  if(details.dataset.seriesId!==String(series.id))details.open=false;
@@ -743,6 +745,7 @@ $('#admin-series-actions').onclick=async event=>{
  const series=selectedAdminSeries();
  if(!button||!series||!token)return;
  if(button.dataset.seriesAction==='archive'&&!confirm(`Archiviare ${series.name}?`))return;
+ if(button.dataset.seriesAction==='draft'&&!confirm(`Riportare ${series.name} in bozza? Le presenze si chiuderanno e il calendario resterà visibile in anteprima.`))return;
  button.disabled=true;
  try{
   await request('/rest/v1/rpc/hydra_series_transition',{method:'POST',body:JSON.stringify({p_id:series.id,p_action:button.dataset.seriesAction})});
