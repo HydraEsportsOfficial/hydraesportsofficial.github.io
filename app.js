@@ -166,22 +166,39 @@ const circuitCatalog=[
  ["Montréal", "🇨🇦", "montreal|canada|gilles villeneuve", null],
  ["Suzuka", "🇯🇵", "suzuka|giappone", "Suzuka International Racing Course, July 10, 2018 SkySat (cropped).jpg"],
  ["Spielberg", "🇦🇹", "spielberg|austria|red bull ring", "Luftaufnahme (c)Red Bull Ring.jpg"],
+ ["Shanghai", "🇨🇳", "shanghai|cina|china", null],
+ ["Bahrain", "🇧🇭", "bahrain|sakhir", null],
+ ["Miami", "🇺🇸", "miami", null],
+ ["Monaco", "🇲🇨", "monaco|monte carlo", null],
+ ["Hungaroring", "🇭🇺", "hungaroring|ungheria|budapest", null],
+ ["Monza", "🇮🇹", "monza", null],
+ ["Baku", "🇦🇿", "baku|azerbaigian|azerbaijan", null],
+ ["Città del Messico", "🇲🇽", "citta del messico|mexico city|messico|mexico|hermanos rodriguez", null],
+ ["Lusail", "🇶🇦", "lusail|losail|qatar", null],
+ ["Madrid", "🇪🇸", "madrid|madring", null],
  ["Mystery GP", "❔", "mystery|sorpresa", null]
 ].map(([name,flag,aliases,file])=>({
  name,flag,aliases:aliases.split('|'),
  image:file?'https://commons.wikimedia.org/wiki/Special:FilePath/'+encodeURIComponent(file)+'?width=960':'mystery.svg',
  source:file?'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file.replaceAll(' ','_')):''
 }));
+const reverseCircuits=circuitCatalog.filter(circuit=>['Spielberg','Silverstone','Zandvoort'].includes(circuit.name))
+ .map(circuit=>({...circuit,name:circuit.name+' (Reverse)'}));
 function circuitInfo(name){
  const normalized=' '+String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
- return circuitCatalog.find(circuit=>circuit.aliases.some(alias=>normalized.includes(' '+alias+' ')));
+ const reverse=/ (reverse|inverso|inversa|invertito|invertita) /.test(normalized);
+ const matches=circuit=>circuit.aliases.some(alias=>normalized.includes(' '+alias+' '));
+ if(reverse)return reverseCircuits.find(matches);
+ return circuitCatalog.find(circuit=>normalized.trim()===circuit.aliases[0])
+  ||circuitCatalog.find(circuit=>matches(circuit)&&circuit.name==='Madrid')
+  ||circuitCatalog.find(matches);
 }
 function circuitImage(name){return circuitInfo(name)?.image||'mystery.svg'}
 function circuitEditorFields(saved){
  const known=circuitInfo(saved);
  return `<label class="field">Circuito<select id="admin-circuit-choice" required>
   <option value="">Scegli un circuito</option>
-  ${circuitCatalog.map(circuit=>`<option value="${esc(circuit.name)}" ${known===circuit?'selected':''}>${esc(circuit.name)}</option>`).join('')}
+  ${[...circuitCatalog,...reverseCircuits].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(circuit=>`<option value="${esc(circuit.name)}" ${known===circuit?'selected':''}>${esc(circuit.name)}</option>`).join('')}
   <option value="custom" ${saved&&!known?'selected':''}>Altro circuito</option>
  </select></label>
  <div id="admin-circuit-custom" hidden><label class="field">Nome del circuito
