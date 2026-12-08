@@ -58,10 +58,10 @@ function renderSeriesRaceEditor(){
   const scoring=[30,25,21,18,15,13,11,9,7,6,5,4,3,2,1];
   function addRow(result){
    const row=document.createElement('div');
-   row.className='form-grid';
+   row.className='form-grid series-result-row';
    row.innerHTML=`<label class="field">Pilota<select name="driver_id" required><option value="">Scegli un pilota</option>${seriesDriverOptions(drivers.filter(driver=>!driver.archived||driver.id===result?.driver_id),result?.driver_id)}</select></label>
     <label class="field">Punti<input name="points" type="number" min="0" required value="${result?.points??scoring[rows.children.length]??0}"></label>
-    <button type="button">Rimuovi riga</button>`;
+    <button type="button" class="series-remove-row">Rimuovi riga</button>`;
    row.querySelector('button').onclick=()=>row.remove();
    rows.append(row);
   }

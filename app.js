@@ -718,6 +718,12 @@ $('#admin-series-form').onsubmit=async event=>{
 
 const seriesEditForm=$('#admin-series-edit-form');
 function renderSeriesEditor(series){
+ const badges=$('#admin-series-badges');
+ const stateLabels={draft:'Bozza',active:'In corso',archived:'Archiviata'};
+ badges.innerHTML=series?`<span class="series-badge series-badge-${esc(series.status)}">${stateLabels[series.status]}</span>
+  <span class="series-badge">${series.affects_championship?'Stagione ufficiale':'Torneo indipendente'}</span>
+  ${series.featured?'<span class="series-badge series-badge-highlight">In evidenza</span>':''}
+  ${series.status==='draft'&&series.calendar_preview?'<span class="series-badge series-badge-highlight">Anteprima pubblica</span>':''}`:'';
  const details=$('#admin-series-edit');
  details.hidden=!series;
  const lifecycle=$('#admin-series-actions');
@@ -823,11 +829,24 @@ function renderAdmin(){
   editRow(items.find(team=>String(team.id)===$("#roster-team").value)||null);
   return;
  }
+ if(isCalendar){
+  const races=[...items].sort((a,b)=>a.round_number-b.round_number||a.league.localeCompare(b.league));
+  const list=$('#edit-list');
+  list.innerHTML=races.length?`<div class="admin-series-races" role="group" aria-label="Gare della serie">${races.map(race=>`<button type="button" data-edit="${esc(race.id)}" aria-pressed="false">
+   <small>R${esc(String(race.round_number).padStart(2,'0'))} · ${race.league==='U'?'Griglia unica':`Lega ${esc(race.league)}`}</small>
+   <strong>${esc(race.circuit)}</strong><span>${esc(calendarDate(race.race_date))}</span>
+  </button>`).join('')}</div>`:'<p class="muted">Nessuna gara inserita.</p>';
+  list.querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>editRow(races.find(race=>String(race.id)===button.dataset.edit)));
+  editRow(null);
+  return;
+ }
  $('#edit-list').innerHTML='<div class="admin-list">'+items.map(r=>`<button type="button" data-edit="${r.id}">${esc(table==='hydra_races'?`R${String(r.round_number).padStart(2,'0')} · ${r.league==='U'?'Griglia unica':'Lega '+r.league} · ${r.circuit}`:r.name||r.gamertag||r.circuit||r.reason||`Record ${r.id}`)}</button>`).join('')+'</div>';
  $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.onclick=()=>editRow(items.find(item=>String(item.id)===button.dataset.edit)));
  editRow(null);
 }
-function editRow(row){selected=row;const table=$('#edit-entity').value;if(table==='hydra_teams'){
+function editRow(row){selected=row;const table=$('#edit-entity').value;
+if(table==='hydra_races')$('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.edit===String(row?.id))));
+if(table==='hydra_teams'){
  const teamSelect=$('#roster-team');
  const id=row?String(row.id):'';
  if(teamSelect.value!==id)$('#roster-message').textContent='';
@@ -846,7 +865,8 @@ function editRow(row){selected=row;const table=$('#edit-entity').value;if(table=
   watermark.parentElement.style.setProperty('--selected-team-color',hydraTeamColor(row.name));
  }
  $('#edit-list').querySelectorAll('[data-edit]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.edit===id)));
-}$('#edit-title').textContent=table==='hydra_teams'&&row?`${row.name} · Dati e COIN`:row?`Modifica record #${row.id}`:'Nuovo record';const editingTeam=table==='hydra_teams'&&Boolean(row);
+}$('#edit-title').textContent=table==='hydra_teams'&&row?`${row.name} · Dati e COIN`:table==='hydra_races'?(row?`Modifica gara · ${row.circuit}`:'Aggiungi gara'):row?`Modifica record #${row.id}`:'Nuovo record';const editingTeam=table==='hydra_teams'&&Boolean(row);
+$('#reset-edit').textContent=table==='hydra_races'?'Nuova gara':'Nuovo';
 $('#edit-save').textContent=editingTeam?'Salva saldo COIN':'Salva';
 $('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(key==='circuit')return circuitEditorFields(row?.circuit??'');if(table==='hydra_races'&&key==='league'&&selectedAdminSeries()?.format==='single')return '<label class="field">Lega<select name="league"><option value="U">Griglia unica</option></select></label>';if(table==='hydra_races'&&key==='status'&&selectedAdminSeries()?.status==='draft')return '<label class="field">Stato<select name="status"><option value="scheduled">In programma</option></select></label>';if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_races'){
  bindCircuitEditor(row?.circuit??'');

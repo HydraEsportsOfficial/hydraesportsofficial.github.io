@@ -918,3 +918,35 @@ body:has(.page.active)::after{
 .series-calendar-preview .calendar-card form{grid-column:1/-1;padding:12px}
 #admin-series-race-editor>.panel{padding:14px}
 #featured-series-home{padding:16px;margin-bottom:16px}
+
+#admin-series-tools:not([hidden]){
+ display:grid;gap:12px;padding:clamp(12px,3vw,20px);margin:14px 0 18px;
+ border:1px solid #53667c;border-radius:14px;background:linear-gradient(145deg,#172e49,#0d1d2e);
+}
+#admin-series-tools .field{margin:0}
+.admin-series-picker select{font-weight:750}
+.series-badges{display:flex;flex-wrap:wrap;gap:6px}
+.series-badge{padding:4px 8px;border:1px solid #4f657c;border-radius:6px;color:#cfdeed;background:#13283e;font-size:.8rem}
+.series-badge-active{border-color:#408870;color:#bcebd7;background:#153b32}
+.series-badge-draft,.series-badge-highlight{border-color:#aa8747;color:#f5d894;background:#30291c}
+.series-badge-archived{color:#a6b4c6}
+#admin-series-tools details{border:1px solid #38516b;border-radius:10px;background:#0d1d2e}
+#admin-series-tools details summary{padding:12px;cursor:pointer;color:#f1d59c;font-weight:750}
+#admin-series-tools details form{display:grid;gap:12px;padding:0 12px 12px}
+#admin-series-tools .series-checkbox,#admin-series-preview-option input{width:auto;accent-color:#e2bf72;margin-inline-end:5px}
+#admin-series-actions{margin:0;gap:8px}
+#admin-series-actions button:not(.gold),.series-remove-row{border:1px solid #586f86;background:#162a41;border-radius:8px;color:#e5edf8;padding:8px 12px}
+#admin-series-actions [data-series-action="archive"]{border-color:#956a66;color:#ffd2cc}
+#admin-series-status:empty{display:none}
+.admin-series-races{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:8px;margin-bottom:18px}
+.admin-series-races button{min-width:0;display:grid;gap:4px;padding:10px;text-align:left;background:#132940;color:#f2f6fb;border:1px solid #49657d;border-radius:9px;overflow-wrap:anywhere;cursor:pointer}
+.admin-series-races button small{color:#e2bf72}
+.admin-series-races button span{font-size:.82rem;color:#a6b4c6}
+.admin-series-races button:hover,.admin-series-races button[aria-pressed="true"]{border-color:#e2bf72;background:#20384e}
+.series-result-row{align-items:end;padding:10px;margin-bottom:8px;border:1px solid #38516b;border-radius:9px;background:#10253b}
+.series-result-row .series-remove-row{justify-self:start}
+@media(max-width:600px){
+ #admin-series-actions button{flex:1 1 125px}
+ .admin-series-races{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .series-result-row{grid-template-columns:minmax(0,1fr)}
+}
