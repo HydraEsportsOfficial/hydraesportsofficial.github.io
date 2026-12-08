@@ -194,11 +194,18 @@ function circuitInfo(name){
   ||circuitCatalog.find(matches);
 }
 function circuitImage(name){return circuitInfo(name)?.image||'mystery.svg'}
+const circuitCountries=new Intl.DisplayNames(['it'],{type:'region'});
+function circuitOptionLabel(circuit){
+ const letters=[...circuit.flag].map(symbol=>symbol.codePointAt(0)-0x1f1e6);
+ if(letters.length!==2||letters.some(letter=>letter<0||letter>25))return circuit.name;
+ const code=String.fromCharCode(...letters.map(letter=>65+letter));
+ return `${circuitCountries.of(code).toLocaleUpperCase('it')} – ${circuit.name}`;
+}
 function circuitEditorFields(saved){
  const known=circuitInfo(saved);
  return `<label class="field">Circuito<select id="admin-circuit-choice" required>
   <option value="">Scegli un circuito</option>
-  ${[...circuitCatalog,...reverseCircuits].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(circuit=>`<option value="${esc(circuit.name)}" ${known===circuit?'selected':''}>${esc(circuit.name)}</option>`).join('')}
+  ${[...circuitCatalog,...reverseCircuits].sort((a,b)=>circuitOptionLabel(a).localeCompare(circuitOptionLabel(b),'it')).map(circuit=>`<option value="${esc(circuit.name)}" ${known===circuit?'selected':''}>${esc(circuitOptionLabel(circuit))}</option>`).join('')}
   <option value="custom" ${saved&&!known?'selected':''}>Altro circuito</option>
  </select></label>
  <div id="admin-circuit-custom" hidden><label class="field">Nome del circuito
