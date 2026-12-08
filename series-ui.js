@@ -3,9 +3,9 @@
 function seriesStandings(races){
  const official=new Set(races.filter(race=>race.status==='official').map(race=>String(race.id)));
  const scores=new Map();
- for(const result of seriesResults){
+ for(const result of [...seriesResults,...(data.hydra_results||[])]){
   if(!official.has(String(result.race_id)))continue;
-  scores.set(result.driver_id,(scores.get(result.driver_id)||0)+result.points);
+  scores.set(result.driver_id,(scores.get(result.driver_id)||0)+(Number(result.points)||0));
  }
  const rows=[...scores].map(([id,points])=>({name:nameOf('hydra_drivers',id),points}))
   .sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'it'));
@@ -14,9 +14,9 @@ function seriesStandings(races){
 }
 
 function seriesRaceDetails(race,attendance){
- const results=seriesResults.filter(result=>String(result.race_id)===String(race.id));
+ const results=[...seriesResults,...(data.hydra_results||[])].filter(result=>String(result.race_id)===String(race.id)).sort((a,b)=>(a.position??a.finishing_position??999)-(b.position??b.finishing_position??999));
  if(race.status==='official'){
-  return results.length?grid(['Pos.','Pilota','Punti'],results.map(result=>[result.position,nameOf('hydra_drivers',result.driver_id),result.points])):'';
+  return results.length?grid(['Pos.','Pilota','Punti'],results.map(result=>[result.position??result.finishing_position??'—',nameOf('hydra_drivers',result.driver_id),result.points])):'';
  }
  if(!attendance)return '';
  return `<div class="calendar-card-foot">${deadlinePassed(race)?'Consulta presenze':'Conferma presenza'} <span aria-hidden="true">↗</span></div>`;
@@ -29,7 +29,7 @@ function seriesDriverOptions(drivers,selected){
 
 function renderSeriesRaceEditor(){
  const root=$('#admin-series-race-editor');
- const series=publicSeries.filter(item=>item.status==='active'&&!item.original_championship);
+ const series=publicSeries.filter(item=>item.status==='active'&&!item.affects_championship);
  root.hidden=!token||!series.length;
  if(root.hidden)return;
  const previous=root.querySelector('[name="race"]')?.value;

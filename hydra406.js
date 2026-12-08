@@ -62,7 +62,7 @@ const originalRender406=render;render=function(){originalRender406();progressCha
 // Admin: archive and permanent deletion of test records only.
 function render406Admin(){
  const ds=qs('#admin-driver-select');const old=ds.value;ds.innerHTML='<option value="">Seleziona un pilota</option>'+(data.hydra_drivers||[]).map(d=>`<option value="${d.id}">${htmlEscape(d.gamertag)} · Lega ${d.league}${d.archived?' · ARCHIVIATO':''}</option>`).join('');ds.value=old;
- const rs=qs('#admin-race-select'),oldRace=rs.value;rs.innerHTML='<option value="">Seleziona una gara</option>'+(data.hydra_races||[]).slice().sort((a,b)=>a.round_number-b.round_number||a.league.localeCompare(b.league)).map(r=>`<option value="${r.id}">R${r.round_number} · ${htmlEscape(r.circuit)} · Lega ${r.league} · ${r.status}</option>`).join('');rs.value=oldRace;
+ const rs=qs('#admin-race-select'),oldRace=rs.value;rs.innerHTML='<option value="">Seleziona una gara</option>'+championshipEditorRaces().sort((a,b)=>a.round_number-b.round_number||a.league.localeCompare(b.league)).map(r=>`<option value="${r.id}"> ${htmlEscape(publicSeries.find(series=>String(series.id)===String(r.series_id))?.name||'')} · R${r.round_number} · ${htmlEscape(r.circuit)} · Lega ${r.league} · ${r.status}</option>`).join('');rs.value=oldRace;
  if(rs.value)renderRaceEditor();
 }
 qs('#admin-archive-driver').onclick=async()=>{const d=(data.hydra_drivers||[]).find(x=>String(x.id)===qs('#admin-driver-select').value);if(!d)return;const archived=!d.archived;if(!confirm(`${archived?'Archiviare':'Riattivare'} ${d.gamertag}?`))return;try{await request(`/rest/v1/hydra_drivers?id=eq.${d.id}`,{method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({archived,team_id:archived?null:d.team_id})});qs('#admin-driver-message').textContent=archived?'Pilota archiviato.':'Pilota riattivato come WILD.';await load()}catch(e){qs('#admin-driver-message').textContent='Errore: '+e.message}};
@@ -70,7 +70,7 @@ qs('#admin-delete-driver').onclick=async()=>{const d=(data.hydra_drivers||[]).fi
 // Race editor. One RPC call guarantees atomic result + COIN + PU changes.
 let editorRows=[];
 const pts=[30,25,21,18,15,13,11,9,7,6,5,4,3,2,1];
-function currentRace(){return(data.hydra_races||[]).find(r=>String(r.id)===qs('#admin-race-select').value)}
+function currentRace(){return championshipEditorRaces().find(r=>String(r.id)===qs('#admin-race-select').value)}
 function newRaceRow(){return{driver_id:'',team_id:'',finishing_position:editorRows.length+1,status:'classified',qualifying_position:'',fastest_lap:false,penalty_seconds:0,penalty_coin:0,pu_lost:0,pu_slot:'',notes:''}}
 function renderRaceEditor(){const race=currentRace();if(!race)return;const existing=(data.hydra_results||[]).filter(x=>String(x.race_id)===String(race.id)).sort((a,b)=>(a.finishing_position??999)-(b.finishing_position??999));editorRows=existing.length?existing.map(r=>({...r,team_id:r.team_id??'',qualifying_position:r.qualifying_position??'',pu_slot:r.pu_slot??'',pu_lost:r.pu_lost??0})):Array.from({length:5},(_,i)=>({...newRaceRow(),finishing_position:i+1}));drawRaceEditor()}
 function drawRaceEditor(){const race=currentRace();if(!race)return;const existing=(data.hydra_results||[]).some(r=>String(r.race_id)===String(race.id));const finance=!!race.managed_finances||!existing;qs('#admin-race-finance-note').textContent=finance?'Nuova gara gestita: premi COIN e PU applicati automaticamente al salvataggio.':'Gara storica: puoi correggere i risultati, ma COIN e PU NON saranno modificati.';

@@ -13,6 +13,12 @@ const $=s=>document.querySelector(s);const esc=v=>String(v??'—').replace(/[&<>
 const nameOf=(table,id)=>{let r=(data[table]||[]).find(x=>String(x.id)===String(id));return r?(r.name||r.gamertag||`${r.circuit} · ${r.league} · R${r.round_number}`):'—'};
 async function request(path,opts={}){const headers={'apikey':PUBLIC_KEY,'Content-Type':'application/json',...(token?{'Authorization':`Bearer ${token}`}:{'Authorization':`Bearer ${PUBLIC_KEY}`}),...(opts.headers||{})};const response=await fetch(URL_BASE+path,{...opts,headers});const body=await response.text();let result;try{result=body?JSON.parse(body):null}catch{result=body}if(!response.ok)throw Error(result?.message||result?.error_description||`Errore ${response.status}`);return result}
 let publicSeries=[],seriesRaces=[],seriesResults=[];
+function championshipRaces(){
+ return seriesRaces.filter(race=>publicSeries.some(series=>series.affects_championship&&String(series.id)===String(race.series_id)));
+}
+function championshipEditorRaces(){
+ return championshipRaces().filter(race=>publicSeries.some(series=>(series.original_championship||series.status==='active')&&String(series.id)===String(race.series_id)));
+}
 async function loadSeriesData(){
  const [series,results]=await Promise.all([
   request('/rest/v1/hydra_series?select=*&order=id.asc'),
@@ -46,7 +52,7 @@ function openDriverProfile(id){const d=(data.hydra_drivers||[]).find(x=>String(x
 function closeDriverProfile(){$('#driver-profile-overlay').hidden=true;document.body.classList.remove('profile-open')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-id]');if(b){if(b.closest('#hydra-driver-directory')){window.location.href='pilota.html?id='+encodeURIComponent(b.dataset.profileId)}else{openDriverProfile(b.dataset.profileId)}return}if(e.target.closest('[data-close-profile]'))closeDriverProfile()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDriverProfile()});
 function hydraOvrRatings(){
- const drivers=data.hydra_drivers||[],raceList=(data.hydra_races||[]).filter(x=>x.status==='official').sort((a,b)=>Number(a.round_number)-Number(b.round_number)||String(a.race_date||'').localeCompare(String(b.race_date||'')));
+ const drivers=data.hydra_drivers||[],raceList=championshipRaces().filter(x=>x.status==='official').sort((a,b)=>String(a.race_date||'').localeCompare(String(b.race_date||''))||Number(a.round_number)-Number(b.round_number));
  const results=data.hydra_results||[],byId=new Map(drivers.map(d=>[String(d.id),d])),byName=new Map(),scores=new Map();
  const key=d=>String(d.gamertag||'').trim().toLocaleLowerCase('it');
  for(const d of drivers){const k=key(d);if(!k)continue;if(!byName.has(k))byName.set(k,[]);byName.get(k).push(d);const lk=k+'|'+d.league;if(!scores.has(lk))scores.set(lk,{elo:d.league==='A'?1600:1400,starts:0,finish:0,q:0,ren:0,cos:0,rac:0,streak:0})}
@@ -672,7 +678,7 @@ const seriesPicker=$('#admin-series-select');
 function selectedAdminSeries(){return adminSeries.find(series=>String(series.id)===seriesPicker.value);}
 async function loadAdminSeries(races){
  const [series,allRaces]=await Promise.all([
-  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship&order=id.asc'),
+  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship,affects_championship&order=id.asc'),
   races??request('/rest/v1/hydra_races?select=*&order=id.asc')
  ]);
  const previous=seriesPicker.value;
@@ -698,10 +704,10 @@ $('#admin-series-form').onsubmit=async event=>{
  const status=$('#admin-series-status');
  button.disabled=true;
  try{
-  const [created]=await request('/rest/v1/hydra_series?select=id',{method:'POST',
-   headers:{Prefer:'return=representation'},body:JSON.stringify({name,format:fields.get('format')})});
+  const createdId=await request('/rest/v1/rpc/hydra_save_series_settings',{method:'POST',
+   body:JSON.stringify({p_id:null,p_name:name,p_format:fields.get('format'),p_calendar_preview:false,p_affects_championship:fields.has('affects_championship')})});
   await loadAdminSeries();
-  seriesPicker.value=String(created.id);
+  seriesPicker.value=String(createdId);
   form.reset();
   $('#admin-series-create').open=false;
   status.textContent='Serie creata in bozza.';
@@ -732,6 +738,9 @@ function renderSeriesEditor(series){
  fields.format.value=series.format;
  fields.format.disabled=!isDraft||adminSeriesRaces.some(race=>String(race.series_id)===String(series.id));
  fields.calendar_preview.checked=series.calendar_preview;
+ fields.affects_championship.checked=series.affects_championship;
+ fields.affects_championship.disabled=series.original_championship||series.status==='archived'||
+  adminSeriesRaces.some(race=>String(race.series_id)===String(series.id)&&race.status==='official');
  $('#admin-series-preview-option').hidden=!isDraft;
 }
 seriesEditForm.onsubmit=async event=>{
@@ -745,8 +754,8 @@ seriesEditForm.onsubmit=async event=>{
  const button=seriesEditForm.querySelector('button');
  button.disabled=true;
  try{
-  await request('/rest/v1/rpc/hydra_edit_series',{method:'POST',body:JSON.stringify({
-   p_id:series.id,p_name:name,p_format:fields.format.value,p_calendar_preview:fields.calendar_preview.checked
+  await request('/rest/v1/rpc/hydra_save_series_settings',{method:'POST',body:JSON.stringify({
+   p_id:series.id,p_name:name,p_format:fields.format.value,p_calendar_preview:fields.calendar_preview.checked,p_affects_championship:fields.affects_championship.checked
   })});
   await loadAdminSeries();
   if($('#edit-entity').value==='hydra_races')renderSeriesEditor(selectedAdminSeries());
