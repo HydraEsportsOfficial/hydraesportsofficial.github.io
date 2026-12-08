@@ -230,7 +230,7 @@ async function renderCalendarPreviews(){
  try{
   const drafts=await request('/rest/v1/rpc/hydra_calendar_previews');
   const extra=publicSeries.filter(item=>!item.original_championship);
-  const rows=[...drafts,...seriesRaces.flatMap(race=>{
+  const rows=[...drafts.map(race=>({...race,status:'scheduled'})),...seriesRaces.flatMap(race=>{
    const series=extra.find(item=>String(item.id)===String(race.series_id));
    return series&&race.session_type!=='sprint'?[{...race,series_name:series.name}]:[];
   })];
