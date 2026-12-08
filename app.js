@@ -247,25 +247,46 @@ async function renderCalendarPreviews(){
   const names=[...groups.keys()];
   const seriesByName=name=>extra.find(item=>item.name===name);
   const previous=menu.querySelector('[aria-pressed="true"]')?.dataset.calendarPreview;
-  root.innerHTML=[...groups].map(([name,races],index)=>`<section class="series-calendar-preview" data-preview-index="${index}" hidden>
-   <h3>${esc(name)}</h3><p class="muted">${seriesByName(name)?.status==='archived'?'Serie archiviata':seriesByName(name)?'Calendario ufficiale':'Calendario in anteprima'} · ${races.length} gare</p>
-   <div class="calendar-grid">${races.map(race=>{
-    const circuit=circuitInfo(race.circuit);
-    const round=String(race.round_number).padStart(2,'0');
-    const attendance=race.id&&race.status==='scheduled'&&seriesByName(name)?.status==='active';
-    const sprint=seriesRaces.find(item=>item.session_type==='sprint'&&String(item.series_id)===String(race.series_id)&&item.round_number===race.round_number&&item.league===race.league);
-    const sprintPublished=sprint?.status==='official';
-    const tag=attendance&&!sprintPublished?'button':'article';
-    return `<${tag} class="calendar-card"${tag==='button'?` type="button" data-series-attendance="${esc(race.id)}"`:''}>
-     <div class="calendar-card-top"><span><span class="calendar-country-flag">${circuit?.flag||'🏁'}</span> ROUND ${esc(round)}<span class="calendar-mobile-track"> – ${esc(circuit?.name||race.circuit)}</span></span><span class="calendar-card-badge">${race.status==='official'?'CONCLUSA':'IN PROGRAMMA'}</span></div>
-     <div class="calendar-card-art" aria-hidden="true"><img src="${circuitImage(race.circuit)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'"><span class="calendar-art-number">${esc(round)}</span></div>
-     <div class="calendar-card-main"><h3>${esc(race.circuit)}</h3><p>${race.sprint_enabled?'WEEKEND SPRINT':'HYDRA GRAND PRIX'}</p></div>
-     <div class="calendar-leagues"><div class="calendar-league"><span class="calendar-league-name">${race.league==='U'?'Griglia unica':`Lega ${esc(race.league)}`}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span></div></div>
-     ${sprintPublished?`<details class="series-session-results"><summary>Risultati Sprint</summary>${seriesRaceDetails(sprint,false)}</details>`:''}
-    ${race.status==='official'&&race.sprint_enabled?`<details class="series-session-results"><summary>Risultati gara principale</summary>${seriesRaceDetails(race,false)}</details>`:race.id?seriesRaceDetails(race,attendance&&tag==='button'):''}
-    ${attendance&&tag==='article'?`<button type="button" class="calendar-card-foot" data-series-attendance="${esc(race.id)}">Conferma presenza</button>`:''}</${tag}>`;
-   }).join('')}</div>
-  </section>`).join('');
+  root.innerHTML=[...groups].map(([name,races],index)=>{
+   const byRound=new Map();
+   for(const race of races){
+    if(!byRound.has(race.round_number))byRound.set(race.round_number,[]);
+    byRound.get(race.round_number).push(race);
+   }
+   const cards=[...byRound].sort(([a],[b])=>a-b).map(([number,entries])=>{
+    const sessions=entries.sort((a,b)=>a.league.localeCompare(b.league)).map(race=>{
+     const sprint=race.id&&seriesRaces.find(item=>item.session_type==='sprint'&&String(item.series_id)===String(race.series_id)&&item.round_number===race.round_number&&item.league===race.league);
+     return {race,sprint,league:race.league==='U'?'Griglia unica':`Lega ${race.league}`,
+      attendance:race.id&&race.status==='scheduled'&&seriesByName(name)?.status==='active'};
+    });
+    const combined=sessions.length>1;
+    const first=sessions[0];
+    const wholeCard=!combined&&first.attendance&&first.sprint?.status!=='official';
+    const tag=wholeCard?'button':'article';
+    const round=String(number).padStart(2,'0');
+    const names=[...new Set(entries.map(race=>circuitInfo(race.circuit)?.name||race.circuit))];
+    const flags=[...new Set(entries.map(race=>circuitInfo(race.circuit)?.flag||'🏁'))].join(' ');
+    const pictures=[...new Set(entries.map(race=>circuitImage(race.circuit)))];
+    const status=entries.every(race=>race.status==='official')?'CONCLUSO':entries.some(race=>race.status==='scheduled')?'IN PROGRAMMA':'IN ATTESA DEI RISULTATI';
+    const leagues=sessions.map(({race,league})=>`<div class="calendar-league"><span class="calendar-league-name">${esc(league)}${names.length>1?` · ${esc(circuitInfo(race.circuit)?.name||race.circuit)}`:''}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span>${combined&&race.sprint_enabled?'<span class="calendar-league-status">SPRINT</span>':''}</div>`).join('');
+    const actions=sessions.map(({race,sprint,league,attendance})=>{
+     const suffix=combined?` · ${esc(league)}`:'';
+     const sprintResults=sprint?.status==='official'?`<details class="series-session-results"><summary>Risultati Sprint${suffix}</summary>${seriesRaceDetails(sprint,false)}</details>`:'';
+     const raceResults=race.status==='official'&&(combined||race.sprint_enabled)?`<details class="series-session-results"><summary>Risultati gara principale${suffix}</summary>${seriesRaceDetails(race,false)}</details>`:race.id?seriesRaceDetails(race,Boolean(wholeCard)):'';
+     const attendanceButton=attendance&&!wholeCard?`<button type="button" class="calendar-card-foot" data-series-attendance="${esc(race.id)}">Conferma presenza${suffix}</button>`:'';
+     return sprintResults+raceResults+attendanceButton;
+    }).join('');
+    return `<${tag} class="calendar-card"${wholeCard?` type="button" data-series-attendance="${esc(first.race.id)}"`:''}>
+     <div class="calendar-card-top"><span><span class="calendar-country-flag">${flags}</span> ROUND ${esc(round)}<span class="calendar-mobile-track"> – ${esc(names.join(' / '))}</span></span><span class="calendar-card-badge">${status}</span></div>
+     <div class="calendar-card-art" aria-hidden="true"><div class="calendar-circuit-images">${pictures.map(src=>`<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'">`).join('')}</div><span class="calendar-art-number">${esc(round)}</span></div>
+     <div class="calendar-card-main"><h3>${esc(names.join(' / '))}</h3><p>${entries.some(race=>race.sprint_enabled)?'WEEKEND SPRINT':'HYDRA GRAND PRIX'}</p></div>
+     <div class="calendar-leagues">${leagues}</div>${actions}</${tag}>`;
+   });
+   return `<section class="series-calendar-preview" data-preview-index="${index}" hidden>
+    <h3>${esc(name)}</h3><p class="muted">${seriesByName(name)?.status==='archived'?'Serie archiviata':seriesByName(name)?'Calendario ufficiale':'Calendario in anteprima'} · ${cards.length} round</p>
+    <div class="calendar-grid">${cards.join('')}</div>
+   </section>`;
+  }).join('');
   const choices=[original?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
   menu.innerHTML=choices;
   standingsMenu.innerHTML=choices;
