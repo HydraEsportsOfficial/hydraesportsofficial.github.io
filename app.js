@@ -428,6 +428,19 @@ async function loadCalendarRaceTimes(panel){
  }
 }
 
+const calendarColumnsSelect=$('#calendar-columns');
+function applyCalendarColumns(value){
+ if(!['2','3','4'].includes(value))return;
+ calendarColumnsSelect.value=value;
+ $('#calendar').style.setProperty('--calendar-columns',value);
+}
+try{applyCalendarColumns(localStorage.getItem('hydra-calendar-columns'));}catch{}
+calendarColumnsSelect.addEventListener('change',()=>{
+ const value=calendarColumnsSelect.value;
+ applyCalendarColumns(value);
+ try{localStorage.setItem('hydra-calendar-columns',value);}catch{}
+});
+
 function renderCalendar(races,results){
  const byRound=new Map();
  for(const r of races){
