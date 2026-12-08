@@ -694,6 +694,18 @@ seriesPicker.onchange=()=>{
  $('#admin-status').textContent='';
  renderAdmin();
 };
+function syncSeriesImpact(form,locked=false){
+ const fields=form.elements;
+ const isSingle=fields.format.value==='single';
+ fields.affects_championship.disabled=locked||isSingle;
+ if(isSingle)fields.affects_championship.checked=false;
+ form.querySelector('[data-series-impact-hint]').textContent=isSingle
+  ?'Griglia unica: serie indipendente, senza effetti su COIN, PU e OVR.'
+  :locked?'Il tipo è bloccato per questa serie.':'Attiva per far contare i risultati per COIN, PU e OVR.';
+}
+const seriesCreateForm=$('#admin-series-form');
+seriesCreateForm.elements.format.onchange=()=>syncSeriesImpact(seriesCreateForm);
+syncSeriesImpact(seriesCreateForm);
 $('#admin-series-form').onsubmit=async event=>{
  event.preventDefault();
  if(!token)return;
@@ -709,6 +721,7 @@ $('#admin-series-form').onsubmit=async event=>{
   await loadAdminSeries();
   seriesPicker.value=String(createdId);
   form.reset();
+  syncSeriesImpact(form);
   $('#admin-series-create').open=false;
   status.textContent='Serie creata in bozza.';
   if($('#edit-entity').value==='hydra_races')renderAdmin();
@@ -745,8 +758,10 @@ function renderSeriesEditor(series){
  fields.format.disabled=!isDraft||adminSeriesRaces.some(race=>String(race.series_id)===String(series.id));
  fields.calendar_preview.checked=series.calendar_preview;
  fields.affects_championship.checked=series.affects_championship;
- fields.affects_championship.disabled=series.original_championship||series.status==='archived'||
+ const impactLocked=series.original_championship||series.status==='archived'||
   adminSeriesRaces.some(race=>String(race.series_id)===String(series.id)&&race.status==='official');
+ fields.format.onchange=()=>syncSeriesImpact(seriesEditForm,impactLocked);
+ syncSeriesImpact(seriesEditForm,impactLocked);
  $('#admin-series-preview-option').hidden=!isDraft;
 }
 seriesEditForm.onsubmit=async event=>{
