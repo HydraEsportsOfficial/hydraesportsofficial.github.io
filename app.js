@@ -276,11 +276,15 @@ async function renderCalendarPreviews(){
     const wholeCard=!combined&&first.attendance&&first.sprint?.status!=='official';
     const tag=wholeCard?'button':'article';
     const round=String(number).padStart(2,'0');
-    const names=[...new Set(entries.map(race=>circuitInfo(race.circuit)?.name||race.circuit))];
+    const trackLabel=race=>{
+     const circuit=circuitInfo(race.circuit);
+     return circuit?circuitCountryLabel(circuit):race.circuit;
+    };
+    const names=[...new Set(entries.map(trackLabel))];
     const flags=calendarFlagImages(entries.map(race=>circuitInfo(race.circuit)));
     const pictures=[...new Set(entries.map(race=>circuitImage(race.circuit)))];
     const status=entries.every(race=>race.status==='official')?'CONCLUSO':entries.some(race=>race.status==='scheduled')?'IN PROGRAMMA':'IN ATTESA DEI RISULTATI';
-    const leagues=sessions.map(({race,league})=>`<div class="calendar-league"><span class="calendar-league-name">${esc(league)}${names.length>1?` · ${esc(circuitInfo(race.circuit)?.name||race.circuit)}`:''}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span>${combined&&race.sprint_enabled?'<span class="calendar-league-status">SPRINT</span>':''}</div>`).join('');
+    const leagues=sessions.map(({race,league})=>`<div class="calendar-league"><span class="calendar-league-name">${esc(league)}${names.length>1?` · ${esc(trackLabel(race))}`:''}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span>${combined&&race.sprint_enabled?'<span class="calendar-league-status">SPRINT</span>':''}</div>`).join('');
     const actions=sessions.map(({race,sprint,league,attendance})=>{
      const suffix=combined?` · ${esc(league)}`:'';
      const sprintResults=sprint?.status==='official'?`<details class="series-session-results"><summary>Risultati Sprint${suffix}</summary>${seriesRaceDetails(sprint,false)}</details>`:'';
@@ -334,16 +338,17 @@ async function renderCalendarPreviews(){
   standingsMenu.hidden=false;
  }catch(error){console.warn('Anteprima serie non disponibile',error);}
 }
-function circuitOptionLabel(circuit){
+function circuitCountryLabel(circuit, uppercase=false){
  const code=circuitCountryCode(circuit.flag);
  if(!code)return circuit.name;
- return `${circuitCountries.of(code).toLocaleUpperCase('it')} – ${circuit.name}`;
+ const country=circuitCountries.of(code);
+ return `${uppercase?country.toLocaleUpperCase('it'):country} – ${circuit.name}`;
 }
 function circuitEditorFields(saved){
  const known=circuitInfo(saved);
  return `<label class="field">Circuito<select id="admin-circuit-choice" required>
   <option value="">Scegli un circuito</option>
-  ${[...circuitCatalog,...reverseCircuits].sort((a,b)=>circuitOptionLabel(a).localeCompare(circuitOptionLabel(b),'it')).map(circuit=>`<option value="${esc(circuit.name)}" ${known===circuit?'selected':''}>${esc(circuitOptionLabel(circuit))}</option>`).join('')}
+  ${[...circuitCatalog,...reverseCircuits].sort((a,b)=>circuitCountryLabel(a,true).localeCompare(circuitCountryLabel(b,true),'it')).map(circuit=>`<option value="${esc(circuit.name)}" ${known===circuit?'selected':''}>${esc(circuitCountryLabel(circuit,true))}</option>`).join('')}
   <option value="custom" ${saved&&!known?'selected':''}>Altro circuito</option>
  </select></label>
  <div id="admin-circuit-custom" hidden><label class="field">Nome del circuito
