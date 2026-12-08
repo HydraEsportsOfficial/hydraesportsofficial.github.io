@@ -12,7 +12,7 @@ function showStandingsTab(){const general=league==='GENERAL';$('#standings-leagu
 const $=s=>document.querySelector(s);const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nameOf=(table,id)=>{let r=(data[table]||[]).find(x=>String(x.id)===String(id));return r?(r.name||r.gamertag||`${r.circuit} · ${r.league} · R${r.round_number}`):'—'};
 async function request(path,opts={}){const headers={'apikey':PUBLIC_KEY,'Content-Type':'application/json',...(token?{'Authorization':`Bearer ${token}`}:{'Authorization':`Bearer ${PUBLIC_KEY}`}),...(opts.headers||{})};const response=await fetch(URL_BASE+path,{...opts,headers});const body=await response.text();let result;try{result=body?JSON.parse(body):null}catch{result=body}if(!response.ok)throw Error(result?.message||result?.error_description||`Errore ${response.status}`);return result}
-async function load(){try{await Promise.all(tables.map(async t=>data[t]=await request(`/rest/v1/${t}?select=*&order=${t==='hydra_team_power_units'?'team_id.asc,slot.asc':t==='hydra_attendance'?'race_id.asc,driver_id.asc':t==='hydra_attendance_settings'?'race_id.asc':'id.asc'}`)));if(token){try{await loadAdminSeries(data.hydra_races)}catch(e){$('#admin-series-status').textContent=e.message}}render();renderAttendance();if(token){renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}}catch(e){console.error(e);if($('#stat-drivers')) $('#stat-drivers').textContent='!';$('#standings-table').innerHTML=`<p class="empty">Impossibile caricare i dati: ${esc(e.message)}</p>`}}
+async function load(){try{await Promise.all(tables.map(async t=>data[t]=await request(`/rest/v1/${t}?select=*&order=${t==='hydra_team_power_units'?'team_id.asc,slot.asc':t==='hydra_attendance'?'race_id.asc,driver_id.asc':t==='hydra_attendance_settings'?'race_id.asc':'id.asc'}`)));if(token){try{await loadAdminSeries(data.hydra_races)}catch(e){$('#admin-series-status').textContent=e.message}}render();renderAttendance();void renderCalendarPreviews();if(token){renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}}catch(e){console.error(e);if($('#stat-drivers')) $('#stat-drivers').textContent='!';$('#standings-table').innerHTML=`<p class="empty">Impossibile caricare i dati: ${esc(e.message)}</p>`}}
 function grid(head,rows){if(!rows.length)return '<p class="empty">Nessun dato ancora pubblicato.</p>';return `<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function hydraTeamColor(name){const n=String(name||'').toLowerCase();if(n.includes('ferrari'))return '#e8002d';if(n.includes('mclaren'))return '#ff8700';if(n.includes('mercedes'))return '#8ce0d4';if(n.includes('red bull')&&!n.includes('racing bulls'))return '#3671c6';if(n.includes('racing bulls'))return '#5a9ce4';if(n.includes('williams'))return '#00a3e0';if(n.includes('aston martin'))return '#229971';if(n.includes('alpine'))return '#f39ac5';if(n.includes('haas'))return '#d9dce2';if(n.includes('audi'))return '#f04d55';if(n.includes('cadillac'))return '#a78bfa';return '#d4b474'}
 const calendarFastLapIcon = '<span class="calendar-fastest-lap" role="img" aria-label="Giro veloce" title="Giro veloce"></span>';
@@ -195,6 +195,27 @@ function circuitInfo(name){
 }
 function circuitImage(name){return circuitInfo(name)?.image||'mystery.svg'}
 const circuitCountries=new Intl.DisplayNames(['it'],{type:'region'});
+async function renderCalendarPreviews(){
+ const root=$('#calendar-previews');
+ try{
+  const rows=await request('/rest/v1/rpc/hydra_calendar_previews');
+  const groups=new Map();
+  for(const race of rows){
+   if(!groups.has(race.series_name))groups.set(race.series_name,[]);
+   groups.get(race.series_name).push(race);
+  }
+  root.innerHTML=[...groups].map(([name,races])=>`<details class="series-calendar-preview">
+   <summary><strong>${esc(name)}</strong><span>Calendario in anteprima · ${races.length} gare</span></summary>
+   <ol>${races.map(race=>{
+    const circuit=circuitInfo(race.circuit);
+    return `<li><img src="${circuitImage(race.circuit)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='mystery.svg'">
+     <div><small>Round ${esc(race.round_number)}${race.league==='U'?'':` · Lega ${esc(race.league)}`}</small>
+     <strong>${circuit?.flag||'🏁'} ${esc(race.circuit)}</strong><span>${esc(calendarDate(race.race_date))}</span></div></li>`;
+   }).join('')}</ol>
+  </details>`).join('');
+  root.hidden=!groups.size;
+ }catch(error){console.warn('Anteprima serie non disponibile',error);}
+}
 function circuitOptionLabel(circuit){
  const letters=[...circuit.flag].map(symbol=>symbol.codePointAt(0)-0x1f1e6);
  if(letters.length!==2||letters.some(letter=>letter<0||letter>25))return circuit.name;
