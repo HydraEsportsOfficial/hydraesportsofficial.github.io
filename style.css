@@ -910,3 +910,7 @@ body:has(.page.active)::after{
 .series-calendar-preview>p{margin:0 0 12px}
 .series-calendar-preview .calendar-card{cursor:default}
 .series-calendar-preview .calendar-card:hover{transform:none}
+
+#standings-series-switch[hidden],#standings-preview-series[hidden]{display:none!important}
+#standings-series-switch:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#standings-series-switch button{flex:1 1 135px}

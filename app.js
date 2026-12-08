@@ -201,10 +201,16 @@ async function renderCalendarPreviews(){
   const rows=await request('/rest/v1/rpc/hydra_calendar_previews');
   const menu=$('#calendar-series-switch');
   const active=$('#calendar-current-series');
+  const standingsMenu=$('#standings-series-switch');
+  const standingsCurrent=$('#standings-current-series');
+  const standingsPreview=$('#standings-preview-series');
   if(!rows.length){
    root.hidden=true;
    menu.hidden=true;
    active.hidden=false;
+   standingsMenu.hidden=true;
+   standingsCurrent.hidden=false;
+   standingsPreview.hidden=true;
    return;
   }
   const series=await request('/rest/v1/hydra_series?select=name&status=eq.active');
@@ -228,24 +234,31 @@ async function renderCalendarPreviews(){
     </article>`;
    }).join('')}</div>
   </section>`).join('');
-  menu.innerHTML=[series[0]?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
-  const buttons=[...menu.querySelectorAll('button')];
+  const choices=[series[0]?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
+  menu.innerHTML=choices;
+  standingsMenu.innerHTML=choices;
+  const buttons=[...menu.querySelectorAll('button'),...standingsMenu.querySelectorAll('button')];
   const panels=[...root.querySelectorAll('[data-preview-index]')];
   function select(index){
-   if(index>=0)$('#calendar-close')?.click();
-   active.hidden=index>=0;
-   root.hidden=index<0;
+   const viewingPreview=index>=0;
+   if(viewingPreview)$('#calendar-close')?.click();
+   active.hidden=viewingPreview;
+   root.hidden=!viewingPreview;
+   standingsCurrent.hidden=viewingPreview;
+   standingsPreview.hidden=!viewingPreview;
+   if(viewingPreview)standingsPreview.querySelector('h3').textContent=names[index];
    panels.forEach((panel,i)=>{panel.hidden=i!==index;});
-   buttons.forEach((button,i)=>{
-    const selected=i===index+1;
+   buttons.forEach(button=>{
+    const selected=Number(button.dataset.calendarPreview)===index;
     button.classList.toggle('selected',selected);
     button.setAttribute('aria-pressed',String(selected));
    });
   }
-  buttons.forEach((button,i)=>button.onclick=()=>select(i-1));
+  buttons.forEach(button=>button.onclick=()=>select(Number(button.dataset.calendarPreview)));
   const previousIndex=Number(previous??-1);
   select(previousIndex>=0&&previousIndex<panels.length?previousIndex:-1);
   menu.hidden=false;
+  standingsMenu.hidden=false;
  }catch(error){console.warn('Anteprima serie non disponibile',error);}
 }
 function circuitOptionLabel(circuit){
