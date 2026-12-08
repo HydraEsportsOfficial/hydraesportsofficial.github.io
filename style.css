@@ -956,3 +956,6 @@ body:has(.page.active)::after{
 #admin-series-create form button{justify-self:start}
 .series-session-results{grid-column:1/-1;padding:8px 12px;max-width:100%;overflow:auto}
 .series-session-results summary{cursor:pointer;color:#f1d59c;font-weight:700}
+
+.series-calendar-card-trigger{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;font:inherit;cursor:pointer}
+.series-calendar-card-trigger:focus-visible{outline:2px solid #d4b474;outline-offset:-3px}
