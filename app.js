@@ -618,7 +618,7 @@ const seriesPicker=$('#admin-series-select');
 function selectedAdminSeries(){return adminSeries.find(series=>String(series.id)===seriesPicker.value);}
 async function loadAdminSeries(races){
  const [series,allRaces]=await Promise.all([
-  request('/rest/v1/hydra_series?select=id,name,format,status&order=id.asc'),
+  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview&order=id.asc'),
   races??request('/rest/v1/hydra_races?select=*&order=id.asc')
  ]);
  const previous=seriesPicker.value;
@@ -657,6 +657,43 @@ $('#admin-series-form').onsubmit=async event=>{
  finally{button.disabled=false}
 };
 
+const seriesEditForm=$('#admin-series-edit-form');
+function renderSeriesEditor(series){
+ const details=$('#admin-series-edit');
+ details.hidden=!series;
+ if(!series)return;
+ if(details.dataset.seriesId!==String(series.id))details.open=false;
+ details.dataset.seriesId=String(series.id);
+ const fields=seriesEditForm.elements;
+ const isDraft=series.status==='draft';
+ fields.name.value=series.name;
+ fields.format.value=series.format;
+ fields.format.disabled=!isDraft||adminSeriesRaces.some(race=>String(race.series_id)===String(series.id));
+ fields.calendar_preview.checked=series.calendar_preview;
+ $('#admin-series-preview-option').hidden=!isDraft;
+}
+seriesEditForm.onsubmit=async event=>{
+ event.preventDefault();
+ const series=selectedAdminSeries();
+ if(!series||!token)return;
+ const fields=seriesEditForm.elements;
+ const name=fields.name.value.trim();
+ if(!name)return;
+ const status=$('#admin-series-status');
+ const button=seriesEditForm.querySelector('button');
+ button.disabled=true;
+ try{
+  await request('/rest/v1/rpc/hydra_edit_series',{method:'POST',body:JSON.stringify({
+   p_id:series.id,p_name:name,p_format:fields.format.value,p_calendar_preview:fields.calendar_preview.checked
+  })});
+  await loadAdminSeries();
+  if($('#edit-entity').value==='hydra_races')renderSeriesEditor(selectedAdminSeries());
+  void renderCalendarPreviews();
+  status.textContent='Impostazioni della serie salvate.';
+ }catch(error){status.textContent=error.message}
+ finally{button.disabled=false}
+};
+
 function renderAdmin(){
  renderAvailableRaceNumbers();
  const table=$('#edit-entity').value;
@@ -668,6 +705,7 @@ function renderAdmin(){
  const isCalendar=table==='hydra_races';
  $('#admin-series-tools').hidden=!isCalendar;
  const series=selectedAdminSeries();
+ if(isCalendar)renderSeriesEditor(series);
  const items=isCalendar&&series?adminSeriesRaces.filter(race=>String(race.series_id)===String(series.id)):data[table]||[];
  driverEditMode=null;
  selected=null;
