@@ -302,7 +302,7 @@ async function renderCalendarPreviews(){
      <div class="calendar-card-main"><h3>${esc(names.join(' / '))}</h3><p>${entries.some(race=>race.sprint_enabled)?'WEEKEND SPRINT':'HYDRA GRAND PRIX'}</p></div>
      <div class="calendar-leagues">${leagues}</div>${attendanceFoot}${separateResults?'</button>':''}${actions}</${tag}>`;
    });
-   return `<section class="series-calendar-preview" data-preview-index="${index}" hidden>
+   return `<section class="series-calendar-preview" data-preview-index="${index}" style="--calendar-columns:${calendarColumns(seriesByName(name)?.calendar_columns??races[0]?.calendar_columns)}" hidden>
     <h3>${esc(name)}</h3><p class="muted">${seriesByName(name)?.status==='archived'?'Serie archiviata':seriesByName(name)?'Calendario ufficiale':'Calendario in anteprima'} · ${cards.length} round</p>
     <div class="calendar-grid">${cards.join('')}</div>
    </section>`;
@@ -428,20 +428,13 @@ async function loadCalendarRaceTimes(panel){
  }
 }
 
-const calendarColumnsSelect=$('#calendar-columns');
-function applyCalendarColumns(value){
- if(!['2','3','4','5'].includes(value))return;
- calendarColumnsSelect.value=value;
- $('#calendar').style.setProperty('--calendar-columns',value);
+function calendarColumns(value){
+ const columns=Number(value);
+ return [2,3,4,5].includes(columns)?columns:3;
 }
-try{applyCalendarColumns(localStorage.getItem('hydra-calendar-columns'));}catch{}
-calendarColumnsSelect.addEventListener('change',()=>{
- const value=calendarColumnsSelect.value;
- applyCalendarColumns(value);
- try{localStorage.setItem('hydra-calendar-columns',value);}catch{}
-});
-
 function renderCalendar(races,results){
+ const original=publicSeries.find(series=>series.original_championship);
+ $('#calendar-current-series').style.setProperty('--calendar-columns',calendarColumns(original?.calendar_columns));
  const byRound=new Map();
  for(const r of races){
   const n=Number(r.round_number);
@@ -752,7 +745,7 @@ const seriesPicker=$('#admin-series-select');
 function selectedAdminSeries(){return adminSeries.find(series=>String(series.id)===seriesPicker.value);}
 async function loadAdminSeries(races){
  const [series,allRaces]=await Promise.all([
-  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship,affects_championship&order=id.asc'),
+  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship,affects_championship,calendar_columns&order=id.asc'),
   races??request('/rest/v1/hydra_races?select=*&order=id.asc')
  ]);
  const previous=seriesPicker.value;
@@ -791,7 +784,7 @@ $('#admin-series-form').onsubmit=async event=>{
  button.disabled=true;
  try{
   const createdId=await request('/rest/v1/rpc/hydra_save_series_settings',{method:'POST',
-   body:JSON.stringify({p_id:null,p_name:name,p_format:fields.get('format'),p_calendar_preview:false,p_affects_championship:fields.has('affects_championship')})});
+   body:JSON.stringify({p_id:null,p_name:name,p_format:fields.get('format'),p_calendar_preview:false,p_affects_championship:fields.has('affects_championship'),p_calendar_columns:Number(fields.get('calendar_columns'))})});
   await loadAdminSeries();
   seriesPicker.value=String(createdId);
   form.reset();
@@ -829,6 +822,7 @@ function renderSeriesEditor(series){
  const isDraft=series.status==='draft';
  fields.name.value=series.name;
  fields.format.value=series.format;
+ fields.calendar_columns.value=calendarColumns(series.calendar_columns);
  fields.format.disabled=!isDraft||adminSeriesRaces.some(race=>String(race.series_id)===String(series.id));
  fields.calendar_preview.checked=series.calendar_preview;
  fields.affects_championship.checked=series.affects_championship;
@@ -850,11 +844,9 @@ seriesEditForm.onsubmit=async event=>{
  button.disabled=true;
  try{
   await request('/rest/v1/rpc/hydra_save_series_settings',{method:'POST',body:JSON.stringify({
-   p_id:series.id,p_name:name,p_format:fields.format.value,p_calendar_preview:fields.calendar_preview.checked,p_affects_championship:fields.affects_championship.checked
+   p_id:series.id,p_name:name,p_format:fields.format.value,p_calendar_preview:fields.calendar_preview.checked,p_affects_championship:fields.affects_championship.checked,p_calendar_columns:Number(fields.calendar_columns.value)
   })});
-  await loadAdminSeries();
-  if($('#edit-entity').value==='hydra_races')renderSeriesEditor(selectedAdminSeries());
-  void renderCalendarPreviews();
+  await load();
   status.textContent='Impostazioni della serie salvate.';
  }catch(error){status.textContent=error.message}
  finally{button.disabled=false}

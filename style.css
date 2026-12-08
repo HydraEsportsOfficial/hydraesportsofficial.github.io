@@ -960,11 +960,6 @@ body:has(.page.active)::after{
 .series-calendar-card-trigger{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;font:inherit;cursor:pointer}
 .series-calendar-card-trigger:focus-visible{outline:2px solid #d4b474;outline-offset:-3px}
 
-.calendar-layout-control{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin:12px 0;color:#d4b474;font-weight:700}
-.calendar-layout-control select{font:inherit;color:#f4f6fa;background:#122536;border:1px solid #496575;border-radius:8px;padding:7px 10px}
 @media(min-width:761px){
  #calendar .calendar-grid{grid-template-columns:repeat(var(--calendar-columns,3),minmax(0,1fr))}
-}
-@media(max-width:760px){
- .calendar-layout-control{display:none}
 }
