@@ -674,6 +674,16 @@ function renderDriverEditor(items){
 }
 
 let adminSeries=[],adminSeriesRaces=[];
+let seriesAdminMode=null;
+const seriesModeButtons=[...document.querySelectorAll('[data-series-mode]')];
+seriesModeButtons.forEach(button=>button.onclick=()=>{
+ const next=button.dataset.seriesMode;
+ if(next===seriesAdminMode)return;
+ seriesAdminMode=next;
+ $('#admin-series-status').textContent='';
+ renderAdmin();
+ $(next==='create'?'#admin-series-form input[name="name"]':'#admin-series-select').focus();
+});
 const seriesPicker=$('#admin-series-select');
 function selectedAdminSeries(){return adminSeries.find(series=>String(series.id)===seriesPicker.value);}
 async function loadAdminSeries(races){
@@ -722,7 +732,7 @@ $('#admin-series-form').onsubmit=async event=>{
   seriesPicker.value=String(createdId);
   form.reset();
   syncSeriesImpact(form);
-  $('#admin-series-create').open=false;
+  seriesAdminMode='edit';
   status.textContent='Serie creata in bozza.';
   if($('#edit-entity').value==='hydra_races')renderAdmin();
  }catch(error){status.textContent=error.message}
@@ -811,7 +821,14 @@ function renderAdmin(){
  const isCalendar=table==='hydra_races';
  $('#admin-series-tools').hidden=!isCalendar;
  const series=selectedAdminSeries();
- if(isCalendar)renderSeriesEditor(series);
+ if(!isCalendar)seriesAdminMode=null;
+ if(isCalendar){
+  const creating=seriesAdminMode==='create',editing=seriesAdminMode==='edit';
+  $('#admin-series-create').hidden=!creating;
+  $('#admin-series-existing').hidden=!editing;
+  seriesModeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.seriesMode===seriesAdminMode)));
+  if(editing)renderSeriesEditor(series);
+ }
  const items=isCalendar&&series?adminSeriesRaces.filter(race=>String(race.series_id)===String(series.id)):data[table]||[];
  driverEditMode=null;
  selected=null;
@@ -819,6 +836,13 @@ function renderAdmin(){
  $('#edit-form').hidden=isDrivers;
  $('#edit-title').hidden=isDrivers;
  $('#reset-edit').hidden=isDrivers;
+ if(isCalendar&&(seriesAdminMode!=='edit'||!series)){
+  $('#edit-form').hidden=true;
+  $('#edit-title').hidden=true;
+  $('#edit-fields').replaceChildren();
+  $('#edit-list').replaceChildren();
+  return;
+ }
  if(isDrivers){
   renderDriverEditor([...items].sort((a,b)=>String(a.gamertag||'').localeCompare(String(b.gamertag||''),'it',{sensitivity:'base',numeric:true})));
   return;
