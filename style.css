@@ -954,3 +954,5 @@ body:has(.page.active)::after{
 #admin-series-existing:not([hidden]),#admin-series-create:not([hidden]) form{display:grid;gap:12px}
 #admin-series-create h3{margin:0 0 12px}
 #admin-series-create form button{justify-self:start}
+.series-session-results{grid-column:1/-1;padding:8px 12px;max-width:100%;overflow:auto}
+.series-session-results summary{cursor:pointer;color:#f1d59c;font-weight:700}

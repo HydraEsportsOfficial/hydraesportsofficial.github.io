@@ -9,8 +9,15 @@ function seriesStandings(races){
  }
  const rows=[...scores].map(([id,points])=>({name:nameOf('hydra_drivers',id),points}))
   .sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'it'));
- return rows.length?grid(['Pos.','Pilota','Punti'],rows.map((row,index)=>[index+1,row.name,row.points]))
-  :'<p class="empty">La classifica sarà disponibile dopo la pubblicazione dei primi risultati ufficiali.</p>';
+ if(!rows.length)return '<p class="empty">La classifica sarà disponibile dopo la pubblicazione dei primi risultati ufficiali.</p>';
+ const teamScores=new Map();
+ for(const result of data.hydra_results||[]){
+  if(!official.has(String(result.race_id))||result.team_id==null)continue;
+  teamScores.set(result.team_id,(teamScores.get(result.team_id)||0)+(Number(result.points)||0));
+ }
+ const constructors=[...teamScores].map(([id,points])=>[nameOf('hydra_teams',id),points]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'it'));
+ const drivers=grid(['Pos.','Pilota','Punti'],rows.map((row,index)=>[index+1,row.name,row.points]));
+ return drivers+(constructors.length?'<h4>Classifica Costruttori</h4>'+grid(['Pos.','Scuderia','Punti'],constructors.map(([name,points],index)=>[index+1,name,points])):'');
 }
 
 function seriesRaceDetails(race,attendance){
@@ -42,7 +49,7 @@ function renderSeriesRaceEditor(){
  function showRaces(){
   raceSelect.innerHTML='<option value="">Scegli una gara</option>'+seriesRaces
    .filter(race=>String(race.series_id)===seriesSelect.value)
-   .map(race=>`<option value="${esc(race.id)}">R${esc(race.round_number)} · ${esc(race.circuit)}${race.league==='U'?'':` · Lega ${esc(race.league)}`}</option>`).join('');
+   .map(race=>`<option value="${esc(race.id)}">R${esc(race.round_number)} · ${esc(race.circuit)} · ${race.session_type==='sprint'?'Sprint':'Gara'}${race.league==='U'?'':` · Lega ${esc(race.league)}`}</option>`).join('');
   if([...raceSelect.options].some(option=>option.value===previous))raceSelect.value=previous;
   showResultFields();
  }
@@ -55,14 +62,18 @@ function renderSeriesRaceEditor(){
   const existing=seriesResults.filter(result=>result.race_id===race.id);
   target.innerHTML='<form><div data-result-rows></div><div class="actions"><button type="button" data-add-row>＋ Aggiungi pilota</button><button class="gold" type="submit">Pubblica risultati</button></div><p role="status"></p></form>';
   const form=target.querySelector('form'),rows=form.querySelector('[data-result-rows]');
-  const scoring=[30,25,21,18,15,13,11,9,7,6,5,4,3,2,1];
+  const isSprint=race.session_type==='sprint';
+  const scoring=isSprint?[12,11,10,9,8,7,6,5,4,3,2,1]:[30,25,21,18,15,13,11,9,7,6,5,4,3,2,1];
   function addRow(result){
    const row=document.createElement('div');
    row.className='form-grid series-result-row';
    row.innerHTML=`<label class="field">Pilota<select name="driver_id" required><option value="">Scegli un pilota</option>${seriesDriverOptions(drivers.filter(driver=>!driver.archived||driver.id===result?.driver_id),result?.driver_id)}</select></label>
-    <label class="field">Punti<input name="points" type="number" min="0" required value="${result?.points??scoring[rows.children.length]??0}"></label>
+    <label class="field">Punti<input name="points" type="number" min="0" required ${isSprint?'readonly':''} value="${result?.points??scoring[rows.children.length]??0}"></label>
     <button type="button" class="series-remove-row">Rimuovi riga</button>`;
-   row.querySelector('button').onclick=()=>row.remove();
+   row.querySelector('button').onclick=()=>{
+    row.remove();
+    if(isSprint)[...rows.querySelectorAll('input[name="points"]')].forEach((input,index)=>{input.value=scoring[index]??0;});
+   };
    rows.append(row);
   }
   if(existing.length)existing.forEach(addRow);
@@ -70,7 +81,7 @@ function renderSeriesRaceEditor(){
   form.querySelector('[data-add-row]').onclick=()=>{if(rows.children.length<22)addRow();};
   form.onsubmit=async event=>{
    event.preventDefault();
-   const payload=[...rows.children].map(row=>({driver_id:Number(row.querySelector('select').value),points:Number(row.querySelector('input').value)}));
+   const payload=[...rows.children].map(row=>({driver_id:Number(row.querySelector('select').value),points:isSprint?scoring[[...rows.children].indexOf(row)]??0:Number(row.querySelector('input').value)}));
    const status=form.querySelector('[role="status"]');
    if(!payload.length||new Set(payload.map(row=>row.driver_id)).size!==payload.length){status.textContent='Inserisci almeno un pilota e usa ogni profilo una sola volta.';return;}
    const button=event.submitter;
@@ -107,7 +118,7 @@ function renderFeaturedSeries(){
  }
  if(main)main.hidden=true;
  const races=seriesRaces.filter(race=>String(race.series_id)===String(featured.id));
- const next=races.find(race=>race.status==='scheduled'&&!deadlinePassed(race));
+ const next=races.find(race=>race.session_type!=='sprint'&&race.status==='scheduled'&&!deadlinePassed(race));
  panel.innerHTML=`<h3 class="standings-card-title">${esc(featured.name)}</h3>
   ${next?`<p>Prossimo GP · ${esc(next.circuit)} · ${esc(calendarDate(next.race_date))}</p>`:''}
   ${seriesStandings(races)}`;
