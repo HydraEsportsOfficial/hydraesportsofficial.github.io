@@ -12,7 +12,19 @@ function showStandingsTab(){const general=league==='GENERAL';$('#standings-leagu
 const $=s=>document.querySelector(s);const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nameOf=(table,id)=>{let r=(data[table]||[]).find(x=>String(x.id)===String(id));return r?(r.name||r.gamertag||`${r.circuit} · ${r.league} · R${r.round_number}`):'—'};
 async function request(path,opts={}){const headers={'apikey':PUBLIC_KEY,'Content-Type':'application/json',...(token?{'Authorization':`Bearer ${token}`}:{'Authorization':`Bearer ${PUBLIC_KEY}`}),...(opts.headers||{})};const response=await fetch(URL_BASE+path,{...opts,headers});const body=await response.text();let result;try{result=body?JSON.parse(body):null}catch{result=body}if(!response.ok)throw Error(result?.message||result?.error_description||`Errore ${response.status}`);return result}
-async function load(){try{await Promise.all(tables.map(async t=>data[t]=await request(`/rest/v1/${t}?select=*&order=${t==='hydra_team_power_units'?'team_id.asc,slot.asc':t==='hydra_attendance'?'race_id.asc,driver_id.asc':t==='hydra_attendance_settings'?'race_id.asc':'id.asc'}`)));if(token){try{await loadAdminSeries(data.hydra_races)}catch(e){$('#admin-series-status').textContent=e.message}}render();renderAttendance();void renderCalendarPreviews();if(token){renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}}catch(e){console.error(e);if($('#stat-drivers')) $('#stat-drivers').textContent='!';$('#standings-table').innerHTML=`<p class="empty">Impossibile caricare i dati: ${esc(e.message)}</p>`}}
+let publicSeries=[],seriesRaces=[],seriesResults=[];
+async function loadSeriesData(){
+ const [series,results]=await Promise.all([
+  request('/rest/v1/hydra_series?select=*&order=id.asc'),
+  request('/rest/v1/hydra_series_results?select=*&order=race_id.asc,position.asc')
+ ]);
+ publicSeries=series.filter(item=>item.status!=='draft');
+ seriesRaces=data.hydra_races||[];
+ seriesResults=results;
+ const original=publicSeries.find(item=>item.original_championship);
+ if(original)data.hydra_races=seriesRaces.filter(race=>String(race.series_id)===String(original.id));
+}
+async function load(){try{await Promise.all(tables.map(async t=>data[t]=await request(`/rest/v1/${t}?select=*&order=${t==='hydra_team_power_units'?'team_id.asc,slot.asc':t==='hydra_attendance'?'race_id.asc,driver_id.asc':t==='hydra_attendance_settings'?'race_id.asc':'id.asc'}`)));await loadSeriesData();if(token){try{await loadAdminSeries(seriesRaces)}catch(e){$('#admin-series-status').textContent=e.message}}render();renderAttendance();void renderCalendarPreviews();if(token){renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}}catch(e){console.error(e);if($('#stat-drivers')) $('#stat-drivers').textContent='!';$('#standings-table').innerHTML=`<p class="empty">Impossibile caricare i dati: ${esc(e.message)}</p>`}}
 function grid(head,rows){if(!rows.length)return '<p class="empty">Nessun dato ancora pubblicato.</p>';return `<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function hydraTeamColor(name){const n=String(name||'').toLowerCase();if(n.includes('ferrari'))return '#e8002d';if(n.includes('mclaren'))return '#ff8700';if(n.includes('mercedes'))return '#8ce0d4';if(n.includes('red bull')&&!n.includes('racing bulls'))return '#3671c6';if(n.includes('racing bulls'))return '#5a9ce4';if(n.includes('williams'))return '#00a3e0';if(n.includes('aston martin'))return '#229971';if(n.includes('alpine'))return '#f39ac5';if(n.includes('haas'))return '#d9dce2';if(n.includes('audi'))return '#f04d55';if(n.includes('cadillac'))return '#a78bfa';return '#d4b474'}
 const calendarFastLapIcon = '<span class="calendar-fastest-lap" role="img" aria-label="Giro veloce" title="Giro veloce"></span>';
@@ -198,7 +210,14 @@ const circuitCountries=new Intl.DisplayNames(['it'],{type:'region'});
 async function renderCalendarPreviews(){
  const root=$('#calendar-previews');
  try{
-  const rows=await request('/rest/v1/rpc/hydra_calendar_previews');
+  const drafts=await request('/rest/v1/rpc/hydra_calendar_previews');
+  const extra=publicSeries.filter(item=>!item.original_championship);
+  const rows=[...drafts,...seriesRaces.flatMap(race=>{
+   const series=extra.find(item=>String(item.id)===String(race.series_id));
+   return series?[{...race,series_name:series.name}]:[];
+  })];
+  renderSeriesRaceEditor();
+  renderFeaturedSeries();
   const menu=$('#calendar-series-switch');
   const active=$('#calendar-current-series');
   const standingsMenu=$('#standings-series-switch');
@@ -213,28 +232,29 @@ async function renderCalendarPreviews(){
    standingsPreview.hidden=true;
    return;
   }
-  const series=await request('/rest/v1/hydra_series?select=name&status=eq.active');
+  const original=publicSeries.find(item=>item.original_championship);
   const groups=new Map();
   for(const race of rows){
    if(!groups.has(race.series_name))groups.set(race.series_name,[]);
    groups.get(race.series_name).push(race);
   }
   const names=[...groups.keys()];
+  const seriesByName=name=>extra.find(item=>item.name===name);
   const previous=menu.querySelector('[aria-pressed="true"]')?.dataset.calendarPreview;
   root.innerHTML=[...groups].map(([name,races],index)=>`<section class="series-calendar-preview" data-preview-index="${index}" hidden>
-   <h3>${esc(name)}</h3><p class="muted">Calendario in anteprima · ${races.length} gare</p>
+   <h3>${esc(name)}</h3><p class="muted">${seriesByName(name)?.status==='archived'?'Serie archiviata':seriesByName(name)?'Calendario ufficiale':'Calendario in anteprima'} · ${races.length} gare</p>
    <div class="calendar-grid">${races.map(race=>{
     const circuit=circuitInfo(race.circuit);
     const round=String(race.round_number).padStart(2,'0');
     return `<article class="calendar-card">
-     <div class="calendar-card-top"><span><span class="calendar-country-flag">${circuit?.flag||'🏁'}</span> ROUND ${esc(round)}<span class="calendar-mobile-track"> – ${esc(circuit?.name||race.circuit)}</span></span><span class="calendar-card-badge">ANTEPRIMA</span></div>
+     <div class="calendar-card-top"><span><span class="calendar-country-flag">${circuit?.flag||'🏁'}</span> ROUND ${esc(round)}<span class="calendar-mobile-track"> – ${esc(circuit?.name||race.circuit)}</span></span><span class="calendar-card-badge">${race.status==='official'?'CONCLUSA':'IN PROGRAMMA'}</span></div>
      <div class="calendar-card-art" aria-hidden="true"><img src="${circuitImage(race.circuit)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'"><span class="calendar-art-number">${esc(round)}</span></div>
      <div class="calendar-card-main"><h3>${esc(race.circuit)}</h3><p>HYDRA GRAND PRIX</p></div>
      <div class="calendar-leagues"><div class="calendar-league"><span class="calendar-league-name">${race.league==='U'?'Griglia unica':`Lega ${esc(race.league)}`}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span></div></div>
-    </article>`;
+    ${race.id?seriesRaceDetails(race,seriesByName(name)):""}</article>`;
    }).join('')}</div>
   </section>`).join('');
-  const choices=[series[0]?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
+  const choices=[original?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
   menu.innerHTML=choices;
   standingsMenu.innerHTML=choices;
   const buttons=[...menu.querySelectorAll('button'),...standingsMenu.querySelectorAll('button')];
@@ -246,7 +266,10 @@ async function renderCalendarPreviews(){
    root.hidden=!viewingPreview;
    standingsCurrent.hidden=viewingPreview;
    standingsPreview.hidden=!viewingPreview;
-   if(viewingPreview)standingsPreview.querySelector('h3').textContent=names[index];
+   if(viewingPreview){
+    standingsPreview.querySelector('h3').textContent=names[index];
+    $('#standings-series-results').innerHTML=seriesStandings(groups.get(names[index]));
+   }
    panels.forEach((panel,i)=>{panel.hidden=i!==index;});
    buttons.forEach(button=>{
     const selected=Number(button.dataset.calendarPreview)===index;
@@ -256,7 +279,9 @@ async function renderCalendarPreviews(){
   }
   buttons.forEach(button=>button.onclick=()=>select(Number(button.dataset.calendarPreview)));
   const previousIndex=Number(previous??-1);
-  select(previousIndex>=0&&previousIndex<panels.length?previousIndex:-1);
+  const featuredIndex=names.findIndex(name=>seriesByName(name)?.featured);
+  select(previous==null?featuredIndex:previousIndex>=0&&previousIndex<panels.length?previousIndex:-1);
+  root.querySelectorAll('[data-series-attendance]').forEach(form=>form.onsubmit=saveSeriesAttendance);
   menu.hidden=false;
   standingsMenu.hidden=false;
  }catch(error){console.warn('Anteprima serie non disponibile',error);}
@@ -532,7 +557,7 @@ for(const [id,response] of [['calendar-modal-yes','present'],['calendar-modal-no
 function renderResults(){const raceId=Number($('#race-select').value);const rows=(data.hydra_results||[]).filter(r=>r.race_id===raceId).sort((a,b)=>(a.finishing_position??999)-(b.finishing_position??999));$('#results-table').innerHTML=grid(['Pos.','Pilota','Esito','Punti','Note'],rows.map(r=>[r.finishing_position??'—',nameOf('hydra_drivers',r.driver_id),r.status,r.points,r.notes||'—']))}
 function page(name){document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));window.scrollTo(0,0)}$('#hydra-twitch').onclick=()=>window.open('https://www.twitch.tv/hydraesports_series','_blank','noopener,noreferrer');document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>page(b.dataset.page));document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>page(b.dataset.go));document.querySelectorAll('[data-league]').forEach(b=>b.onclick=()=>{league=b.dataset.league;document.querySelectorAll('[data-league]').forEach(x=>x.classList.toggle('selected',x===b));render()});$('#race-select').onchange=renderResults;
 async function login(e){e.preventDefault();const user=$('#login-name').value.trim();if(user.toLowerCase()!==ADMIN_LOGIN.toLowerCase()){alert('Credenziali non valide');return}const password=$('#login-password').value;try{const r=await request('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:ADMIN_EMAIL,password})});token=r.access_token;sessionStorage.setItem('hydra_session',JSON.stringify({access_token:r.access_token,refresh_token:r.refresh_token}));$('#login-password').value='';await checkAdmin()}catch(e){token=null;alert('Accesso non riuscito: '+e.message)}}
-async function checkAdmin(){try{const u=await request('/auth/v1/user');const admins=await request('/rest/v1/hydra_admins?select=user_id');if(!admins.some(a=>a.user_id===u.id))throw Error('Account senza permessi amministrativi');$('#login-box').hidden=true;$('#admin-box').hidden=false;$('#admin-welcome').textContent='Accesso amministratore attivo · '+ADMIN_LOGIN;try{await loadAdminSeries()}catch(e){$('#admin-series-status').textContent=e.message}renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}catch(e){token=null;sessionStorage.removeItem('hydra_session');$('#login-box').hidden=false;$('#admin-box').hidden=true;alert(e.message)}}
+async function checkAdmin(){try{const u=await request('/auth/v1/user');const admins=await request('/rest/v1/hydra_admins?select=user_id');if(!admins.some(a=>a.user_id===u.id))throw Error('Account senza permessi amministrativi');$('#login-box').hidden=true;$('#admin-box').hidden=false;$('#admin-welcome').textContent='Accesso amministratore attivo · '+ADMIN_LOGIN;try{await loadAdminSeries()}catch(e){$('#admin-series-status').textContent=e.message}renderAdmin();renderAttendanceAdmin();renderRosterAdmin();renderSeriesRaceEditor()}catch(e){token=null;sessionStorage.removeItem('hydra_session');$('#login-box').hidden=false;$('#admin-box').hidden=true;alert(e.message)}}
 $('#login-form').onsubmit=login;$('#logout').onclick=async()=>{try{await request('/auth/v1/logout',{method:'POST'})}catch{}token=null;sessionStorage.removeItem('hydra_session');$('#admin-box').hidden=true;$('#login-box').hidden=false};
 function renderAvailableRaceNumbers(){const panel=$('#available-race-numbers');if(!panel)return;const visible=$('#edit-entity').value==='hydra_drivers';panel.hidden=!visible;if(!visible)return;const taken=new Set((data.hydra_drivers||[]).filter(d=>!d.archived&&d.race_number!=null).map(d=>Number(d.race_number)));const free=Array.from({length:99},(_,i)=>i+1).filter(n=>!taken.has(n));$('#available-race-numbers-count').textContent=free.length+' numeri disponibili su 99';$('#available-race-numbers-list').textContent=free.join(' · ')||'Nessun numero disponibile';}
 function exportDriversCsv(){
@@ -631,14 +656,13 @@ const seriesPicker=$('#admin-series-select');
 function selectedAdminSeries(){return adminSeries.find(series=>String(series.id)===seriesPicker.value);}
 async function loadAdminSeries(races){
  const [series,allRaces]=await Promise.all([
-  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview&order=id.asc'),
+  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship&order=id.asc'),
   races??request('/rest/v1/hydra_races?select=*&order=id.asc')
  ]);
  const previous=seriesPicker.value;
  adminSeries=series;
  adminSeriesRaces=allRaces;
- const active=series.find(item=>item.status==='active');
- if(races&&active)data.hydra_races=allRaces.filter(race=>String(race.series_id)===String(active.id));
+ const active=series.find(item=>item.featured)||series.find(item=>item.status==='active');
  const labels={draft:'Bozza',active:'In corso',archived:'Archiviata'};
  seriesPicker.innerHTML=series.map(item=>`<option value="${esc(item.id)}">${esc(item.name)} · ${labels[item.status]}</option>`).join('');
  if(series.some(item=>String(item.id)===previous))seriesPicker.value=previous;
@@ -674,6 +698,13 @@ const seriesEditForm=$('#admin-series-edit-form');
 function renderSeriesEditor(series){
  const details=$('#admin-series-edit');
  details.hidden=!series;
+ const lifecycle=$('#admin-series-actions');
+ lifecycle.hidden=!series;
+ if(series){
+  lifecycle.querySelector('[data-series-action="activate"]').hidden=series.status!=='draft';
+  lifecycle.querySelector('[data-series-action="feature"]').hidden=series.status!=='active'||series.featured;
+  lifecycle.querySelector('[data-series-action="archive"]').hidden=series.status!=='active';
+ }
  if(!series)return;
  if(details.dataset.seriesId!==String(series.id))details.open=false;
  details.dataset.seriesId=String(series.id);
@@ -707,6 +738,19 @@ seriesEditForm.onsubmit=async event=>{
  finally{button.disabled=false}
 };
 
+$('#admin-series-actions').onclick=async event=>{
+ const button=event.target.closest('[data-series-action]');
+ const series=selectedAdminSeries();
+ if(!button||!series||!token)return;
+ if(button.dataset.seriesAction==='archive'&&!confirm(`Archiviare ${series.name}?`))return;
+ button.disabled=true;
+ try{
+  await request('/rest/v1/rpc/hydra_series_transition',{method:'POST',body:JSON.stringify({p_id:series.id,p_action:button.dataset.seriesAction})});
+  await load();
+  $('#admin-series-status').textContent='Stato della serie aggiornato.';
+ }catch(error){$('#admin-series-status').textContent=error.message}
+ finally{button.disabled=false}
+};
 function renderAdmin(){
  renderAvailableRaceNumbers();
  const table=$('#edit-entity').value;

@@ -914,3 +914,7 @@ body:has(.page.active)::after{
 #standings-series-switch[hidden],#standings-preview-series[hidden]{display:none!important}
 #standings-series-switch:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #standings-series-switch button{flex:1 1 135px}
+#home .home-grid[hidden],#admin-series-actions[hidden],#admin-series-actions button[hidden]{display:none!important}
+.series-calendar-preview .calendar-card form{grid-column:1/-1;padding:12px}
+#admin-series-race-editor>.panel{padding:14px}
+#featured-series-home{padding:16px;margin-bottom:16px}
