@@ -965,27 +965,33 @@ $('#reset-edit').textContent=table==='hydra_races'?'Nuova gara':'Nuovo';
 $('#edit-save').textContent=editingTeam?'Salva saldo COIN':'Salva';
 $('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='name').map(([key,type,label])=>{let control='';if(key==='circuit')return circuitEditorFields(row?.circuit??'');if(table==='hydra_races'&&key==='league'&&selectedAdminSeries()?.format==='single')return '<label class="field">Lega<select name="league"><option value="U">Griglia unica</option></select></label>';if(table==='hydra_races'&&key==='status'&&selectedAdminSeries()?.status==='draft')return '<label class="field">Stato<select name="status"><option value="scheduled">In programma</option></select></label>';if(type.startsWith('select:')){control=`<select name="${key}">${type.slice(7).split('|').map(x=>`<option value="${esc(x)}" ${row?.[key]===x?'selected':''}>${esc(x)}</option>`).join('')}</select>`}else if(type.startsWith('fk:')){const target=type.slice(3);control=`<select name="${key}"><option value="">— Nessuno —</option>${(data[target]||[]).map(x=>`<option value="${x.id}" ${row?.[key]===x.id?'selected':''}>${esc(x.name||x.gamertag||`${x.circuit} · ${x.league} · R${x.round_number}`)}</option>`).join('')}</select>`}else control=`<input name="${key}" type="${type}" value="${esc(row?.[key]??'')}" ${['name','gamertag','circuit','reason','round_number'].includes(key)?'required':''} ${key==='race_number'?'min="1" max="99" step="1" placeholder="Non assegnato"':''}>`;return key==='coin_balance'?`<label class="field admin-coin-card"><span><span aria-hidden="true">💰</span> Saldo COIN</span>${control}</label>`:`<label class="field">${esc(label)}${control}</label>`}).join('');if(table==='hydra_races'){
  bindCircuitEditor(row?.circuit??'');
- $('#edit-fields').insertAdjacentHTML('beforeend',`<label class="field"><span><input type="checkbox" class="series-checkbox" name="full_distance" ${row?.full_distance?'checked':''}> Gara al 100%</span></label>`);
- if(selectedAdminSeries()&&!selectedAdminSeries().original_championship){
+ const series=selectedAdminSeries();
+ const toggles=[{name:'full_distance',icon:'🏁',label:'Gara al 100%'}];
+ if(series&&!series.original_championship){
   const sprint=adminSeriesRaces.find(race=>race.session_type==='sprint'&&String(race.series_id)===String(row?.series_id)&&race.round_number===row?.round_number&&race.league===row?.league);
-  const sprintLocked=sprint&&sprint.status!=='scheduled';
-  $('#edit-fields').insertAdjacentHTML('beforeend',`<div class="field admin-sprint-field">
-   <input type="checkbox" name="sprint_enabled" hidden ${row?.sprint_enabled?'checked':''}>
-   <button type="button" class="hydra-lap-button" aria-describedby="admin-sprint-help" ${sprintLocked?'disabled':''}></button>
-   <small id="admin-sprint-help">${sprintLocked?'La Sprint ha già un risultato e non può essere rimossa.':'La Sprint ha risultati separati. Le presenze valgono per tutto il GP.'}</small>
-  </div>`);
-  const sprintInput=$('#edit-fields [name="sprint_enabled"]');
-  const sprintButton=$('#edit-fields .admin-sprint-field button');
-  const renderSprintButton=()=>{
-   sprintButton.classList.toggle('active',sprintInput.checked);
-   sprintButton.setAttribute('aria-pressed',String(sprintInput.checked));
-   sprintButton.innerHTML=`<span aria-hidden="true">⚡</span> Weekend Sprint${sprintInput.checked?' <span aria-hidden="true">✓</span>':''}`;
+  const locked=sprint&&sprint.status!=='scheduled';
+  toggles.unshift({name:'sprint_enabled',icon:'⚡',label:'Weekend Sprint',locked,
+   help:locked?'La Sprint ha già un risultato e non può essere rimossa.':'La Sprint ha risultati separati. Le presenze valgono per tutto il GP.'});
+ }
+ $('#edit-fields').insertAdjacentHTML('beforeend',`<div class="field admin-race-options">
+  <div class="admin-race-toggle-row">${toggles.map(({name,locked,help})=>`
+   <input type="checkbox" name="${name}" hidden ${row?.[name]?'checked':''}>
+   <button type="button" class="hydra-lap-button" data-race-toggle="${name}" ${help?'aria-describedby="admin-sprint-help"':''} ${locked?'disabled':''}></button>`).join('')}</div>
+  ${toggles[0].help?`<small id="admin-sprint-help">${toggles[0].help}</small>`:''}
+ </div>`);
+ for(const {name,icon,label} of toggles){
+  const input=$(`#edit-fields [name="${name}"]`);
+  const button=$(`#edit-fields [data-race-toggle="${name}"]`);
+  const renderToggle=()=>{
+   button.classList.toggle('active',input.checked);
+   button.setAttribute('aria-pressed',String(input.checked));
+   button.innerHTML=`<span aria-hidden="true">${icon}</span> ${label}${input.checked?' <span aria-hidden="true">✓</span>':''}`;
   };
-  sprintButton.onclick=()=>{
-   sprintInput.checked=!sprintInput.checked;
-   renderSprintButton();
+  button.onclick=()=>{
+   input.checked=!input.checked;
+   renderToggle();
   };
-  renderSprintButton();
+  renderToggle();
  }
 }if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
 function renderTeamCoinHistory(team){
