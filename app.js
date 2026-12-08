@@ -915,7 +915,24 @@ $('#edit-fields').innerHTML=schema[table].filter(([key])=>!editingTeam||key!=='n
  bindCircuitEditor(row?.circuit??'');
  if(selectedAdminSeries()&&!selectedAdminSeries().original_championship){
   const sprint=adminSeriesRaces.find(race=>race.session_type==='sprint'&&String(race.series_id)===String(row?.series_id)&&race.round_number===row?.round_number&&race.league===row?.league);
-  $('#edit-fields').insertAdjacentHTML('beforeend',`<label class="field"><span><input type="checkbox" name="sprint_enabled" ${row?.sprint_enabled?'checked':''} ${sprint&&sprint.status!=='scheduled'?'disabled':''}> Weekend Sprint</span><small>La Sprint ha risultati separati. Le presenze valgono per tutto il GP.</small></label>`);
+  const sprintLocked=sprint&&sprint.status!=='scheduled';
+  $('#edit-fields').insertAdjacentHTML('beforeend',`<div class="field admin-sprint-field">
+   <input type="checkbox" name="sprint_enabled" hidden ${row?.sprint_enabled?'checked':''}>
+   <button type="button" class="hydra-lap-button" aria-describedby="admin-sprint-help" ${sprintLocked?'disabled':''}></button>
+   <small id="admin-sprint-help">${sprintLocked?'La Sprint ha già un risultato e non può essere rimossa.':'La Sprint ha risultati separati. Le presenze valgono per tutto il GP.'}</small>
+  </div>`);
+  const sprintInput=$('#edit-fields [name="sprint_enabled"]');
+  const sprintButton=$('#edit-fields .admin-sprint-field button');
+  const renderSprintButton=()=>{
+   sprintButton.classList.toggle('active',sprintInput.checked);
+   sprintButton.setAttribute('aria-pressed',String(sprintInput.checked));
+   sprintButton.innerHTML=`<span aria-hidden="true">⚡</span> Weekend Sprint${sprintInput.checked?' <span aria-hidden="true">✓</span>':''}`;
+  };
+  sprintButton.onclick=()=>{
+   sprintInput.checked=!sprintInput.checked;
+   renderSprintButton();
+  };
+  renderSprintButton();
  }
 }if(table==='hydra_results'&&!row){const driverSelect=$('#edit-fields select[name=driver_id]'),teamSelect=$('#edit-fields select[name=team_id]');const suggest=()=>{const driver=(data.hydra_drivers||[]).find(d=>String(d.id)===driverSelect.value);if(driver?.team_id)teamSelect.value=String(driver.team_id)};driverSelect.addEventListener('change',suggest);suggest()}}
 function renderTeamCoinHistory(team){
