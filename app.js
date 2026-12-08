@@ -246,12 +246,14 @@ async function renderCalendarPreviews(){
    <div class="calendar-grid">${races.map(race=>{
     const circuit=circuitInfo(race.circuit);
     const round=String(race.round_number).padStart(2,'0');
-    return `<article class="calendar-card">
+    const attendance=race.id&&race.status==='scheduled'&&seriesByName(name)?.status==='active';
+    const tag=attendance?'button':'article';
+    return `<${tag} class="calendar-card"${attendance?` type="button" data-series-attendance="${esc(race.id)}"`:''}>
      <div class="calendar-card-top"><span><span class="calendar-country-flag">${circuit?.flag||'🏁'}</span> ROUND ${esc(round)}<span class="calendar-mobile-track"> – ${esc(circuit?.name||race.circuit)}</span></span><span class="calendar-card-badge">${race.status==='official'?'CONCLUSA':'IN PROGRAMMA'}</span></div>
      <div class="calendar-card-art" aria-hidden="true"><img src="${circuitImage(race.circuit)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'"><span class="calendar-art-number">${esc(round)}</span></div>
      <div class="calendar-card-main"><h3>${esc(race.circuit)}</h3><p>HYDRA GRAND PRIX</p></div>
      <div class="calendar-leagues"><div class="calendar-league"><span class="calendar-league-name">${race.league==='U'?'Griglia unica':`Lega ${esc(race.league)}`}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span></div></div>
-    ${race.id?seriesRaceDetails(race,seriesByName(name)):""}</article>`;
+    ${race.id?seriesRaceDetails(race,attendance):""}</${tag}>`;
    }).join('')}</div>
   </section>`).join('');
   const choices=[original?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');

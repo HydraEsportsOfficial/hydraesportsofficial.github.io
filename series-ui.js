@@ -13,13 +13,13 @@ function seriesStandings(races){
   :'<p class="empty">La classifica sarà disponibile dopo la pubblicazione dei primi risultati ufficiali.</p>';
 }
 
-function seriesRaceDetails(race,series){
+function seriesRaceDetails(race,attendance){
  const results=seriesResults.filter(result=>String(result.race_id)===String(race.id));
  if(race.status==='official'){
   return results.length?grid(['Pos.','Pilota','Punti'],results.map(result=>[result.position,nameOf('hydra_drivers',result.driver_id),result.points])):'';
  }
- if(series?.status!=='active'||race.status!=='scheduled')return '';
- return `<button type="button" class="calendar-card-foot" data-series-attendance="${esc(race.id)}">${deadlinePassed(race)?'Consulta presenze':'Conferma presenza'} <span aria-hidden="true">↗</span></button>`;
+ if(!attendance)return '';
+ return `<div class="calendar-card-foot">${deadlinePassed(race)?'Consulta presenze':'Conferma presenza'} <span aria-hidden="true">↗</span></div>`;
 }
 
 function seriesDriverOptions(drivers,selected){
