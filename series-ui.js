@@ -18,27 +18,8 @@ function seriesRaceDetails(race,series){
  if(race.status==='official'){
   return results.length?grid(['Pos.','Pilota','Punti'],results.map(result=>[result.position,nameOf('hydra_drivers',result.driver_id),result.points])):'';
  }
- if(series?.status!=='active'||deadlinePassed(race))return '';
- const drivers=(data.hydra_drivers||[]).filter(driver=>!driver.archived&&(race.league==='U'||driver.league===race.league));
- return `<form data-series-attendance="${esc(race.id)}">
-  <label class="field">Presenza<select name="driver_id" required><option value="">Scegli un pilota</option>${seriesDriverOptions(drivers)}</select></label>
-  <div class="actions"><button type="submit" name="response" value="present">Presente</button><button type="submit" name="response" value="absent">Assente</button></div>
-  <p role="status"></p></form>`;
-}
-
-async function saveSeriesAttendance(event){
- event.preventDefault();
- const form=event.currentTarget,button=event.submitter;
- if(!button)return;
- button.disabled=true;
- const status=form.querySelector('[role="status"]');
- try{
-  await request('/rest/v1/hydra_attendance?on_conflict=race_id,driver_id',{method:'POST',
-   headers:{Prefer:'resolution=merge-duplicates,return=minimal'},
-   body:JSON.stringify({race_id:Number(form.dataset.seriesAttendance),driver_id:Number(form.elements.driver_id.value),response:button.value})});
-  status.textContent=button.value==='present'?'Presenza registrata.':'Assenza registrata.';
- }catch(error){status.textContent=error.message}
- finally{button.disabled=false}
+ if(series?.status!=='active'||race.status!=='scheduled')return '';
+ return `<button type="button" class="calendar-card-foot" data-series-attendance="${esc(race.id)}">${deadlinePassed(race)?'Consulta presenze':'Conferma presenza'} <span aria-hidden="true">↗</span></button>`;
 }
 
 function seriesDriverOptions(drivers,selected){
