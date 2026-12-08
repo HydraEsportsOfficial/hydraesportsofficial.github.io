@@ -461,13 +461,18 @@ function renderCalendar(races,results){
 
 
 // Hydra 3.2: confirmations for each scheduled race, retaining nickname-based access.
-function attendanceGroupedList(drivers,rows){
+function attendanceUsesTeams(race){
+ return publicSeries.find(series=>String(series.id)===String(race?.series_id))?.attendance_by_team!==false;
+}
+function attendanceGroupedList(drivers,rows,byTeam=true){
  const statuses=new Map(rows.map(x=>[String(x.driver_id),x.response]));
+ const renderRows=members=>[...members].sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it')).map(d=>{const state=statuses.get(String(d.id))||'pending';return '<div class="attendance-driver-row"><span>'+esc(d.gamertag)+'</span><span class="att-state '+state+'">'+(state==='present'?'✓ Presente':state==='absent'?'✕ Assente':'○ In attesa')+'</span></div>'}).join('');
+ if(!byTeam)return renderRows(drivers);
  const teams=[...(data.hydra_teams||[])].sort((a,b)=>a.name.localeCompare(b.name,'it'));
  const groups=teams.map(t=>({name:t.name,drivers:drivers.filter(d=>String(d.team_id)===String(t.id))})).filter(g=>g.drivers.length);
  const wild=drivers.filter(d=>!teams.some(t=>String(t.id)===String(d.team_id)));
  if(wild.length)groups.push({name:'Piloti WILD',drivers:wild});
- return groups.map(g=>'<section class="attendance-team-group'+(g.name==='Piloti WILD'?' attendance-wild-group':'')+'"><h4 class="attendance-team-heading">'+(g.name==='Piloti WILD'?'<span class="attendance-team-wild-icon" aria-hidden="true">W</span>':(hydraTeamLogo(g.name)?'<img class="attendance-team-logo" src="'+esc(hydraTeamLogo(g.name))+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':''))+'<span>'+esc(g.name)+'</span></h4>'+g.drivers.sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it')).map(d=>{const state=statuses.get(String(d.id))||'pending';return '<div class="attendance-driver-row"><span>'+esc(d.gamertag)+'</span><span class="att-state '+state+'">'+(state==='present'?'✓ Presente':state==='absent'?'✕ Assente':'○ In attesa')+'</span></div>'}).join('')+'</section>').join('');
+ return groups.map(g=>'<section class="attendance-team-group'+(g.name==='Piloti WILD'?' attendance-wild-group':'')+'"><h4 class="attendance-team-heading">'+(g.name==='Piloti WILD'?'<span class="attendance-team-wild-icon" aria-hidden="true">W</span>':(hydraTeamLogo(g.name)?'<img class="attendance-team-logo" src="'+esc(hydraTeamLogo(g.name))+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':''))+'<span>'+esc(g.name)+'</span></h4>'+renderRows(g.drivers)+'</section>').join('');
 }
 function calendarAttendancePanel(r){
  const drivers=(data.hydra_drivers||[]).filter(d=>!d.archived&&d.league===r.league).sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
@@ -528,8 +533,9 @@ function closeCalendarAttendanceModal(){
 function renderCalendarModal(){
  const race=calendarModalRace(),league=race?.league||$('#calendar-modal-league').value,driver=$('#calendar-modal-driver');
  const old=driver.value;
+ const byTeam=attendanceUsesTeams(race);
  const drivers=(data.hydra_drivers||[]).filter(d=>!d.archived&&(league==='U'||d.league===league)).sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
- driver.innerHTML='<option value="">Seleziona il tuo nickname</option>'+drivers.map(d=>`<option value="${d.id}">${esc(d.gamertag)} · ${esc(nameOf('hydra_teams',d.team_id)||'WILD')}</option>`).join('');
+ driver.innerHTML='<option value="">Seleziona il tuo nickname</option>'+drivers.map(d=>`<option value="${d.id}">${esc(d.gamertag)}${byTeam?` · ${esc(nameOf('hydra_teams',d.team_id)||'WILD')}`:''}</option>`).join('');
  if(drivers.some(d=>String(d.id)===old))driver.value=old;
  $('#calendar-modal-race').textContent=`Round ${String(calendarModalRound).padStart(2,'0')} · ${league==='U'?'Griglia unica':'Lega '+league} · ${race?.circuit||'Gara non programmata'}`;
  const closed=!race||deadlinePassed(race);
@@ -544,7 +550,7 @@ function renderCalendarModal(){
  const present=drivers.filter(d=>statuses.get(String(d.id))==='present').length;
  const absent=drivers.filter(d=>statuses.get(String(d.id))==='absent').length;
  $('#calendar-modal-counts').innerHTML=race?`<div><b>${present}</b><small>Presenti</small></div><div><b>${absent}</b><small>Assenti</small></div><div><b>${drivers.length-present-absent}</b><small>In attesa</small></div>`:'';
- $('#calendar-modal-list').innerHTML=race?attendanceGroupedList(drivers,rows):'<p class="muted">Nessuna gara selezionata.</p>';
+ $('#calendar-modal-list').innerHTML=race?attendanceGroupedList(drivers,rows,byTeam):'<p class="muted">Nessuna gara selezionata.</p>';
 }
 $('#calendar-modal-league').addEventListener('change',()=>{$('#calendar-modal-driver').value='';$('#calendar-modal-message').textContent='';renderCalendarModal()});
 $('#calendar-modal-driver').addEventListener('change',renderCalendarModal);
@@ -967,17 +973,22 @@ function renderAdminAttendanceSummary(){
  const race=seriesRaces.find(r=>String(r.id)===$('#admin-att-race').value);
  box.hidden=!race;if(!race)return;
  const all=adminAttendanceRows(),teamSelect=$('#admin-att-filter-team'),previous=teamSelect.value;
+ const byTeam=attendanceUsesTeams(race);
+ teamSelect.parentElement.hidden=!byTeam;
+ teamSelect.parentElement.style.display=byTeam?'':'none';
+ $('#admin-att-team-heading').hidden=!byTeam;
  const teamOptions=[...new Map(all.map(r=>[String(r.teamId),r.team])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'it'));
  teamSelect.innerHTML='<option value="all">Tutte le scuderie</option>'+teamOptions.map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('');
- teamSelect.value=teamOptions.some(([id])=>id===previous)?previous:'all';
+ teamSelect.value=byTeam&&teamOptions.some(([id])=>id===previous)?previous:'all';
  const n=status=>all.filter(r=>r.status===status).length;
  $('#admin-att-counts').innerHTML=`<div><strong>${n('present')}</strong><span>Presenti</span></div><div><strong>${n('absent')}</strong><span>Assenti</span></div><div><strong>${n('pending')}</strong><span>In attesa</span></div>`;
  renderAdminAttendanceTable();
 }
 function renderAdminAttendanceTable(){
  const rows=filteredAdminAttendanceRows();
+ const byTeam=!$('#admin-att-team-heading').hidden;
  $('#admin-att-table-info').textContent=`${rows.length} piloti visualizzati su ${adminAttendanceRows().length}`;
- $('#admin-att-table-body').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.nickname)}</td><td>${esc(r.team)}</td><td><span class="admin-att-state ${r.status}">${r.status==='present'?'Presente':r.status==='absent'?'Assente':'In attesa'}</span></td></tr>`).join(''):'<tr><td colspan="3">Nessun pilota corrisponde ai filtri.</td></tr>';
+ $('#admin-att-table-body').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.nickname)}</td>${byTeam?`<td>${esc(r.team)}</td>`:''}<td><span class="admin-att-state ${r.status}">${r.status==='present'?'Presente':r.status==='absent'?'Assente':'In attesa'}</span></td></tr>`).join(''):`<tr><td colspan="${byTeam?3:2}">Nessun pilota corrisponde ai filtri.</td></tr>`;
 }
 $('#admin-att-filter-status').onchange=renderAdminAttendanceTable;
 $('#admin-att-filter-team').onchange=renderAdminAttendanceTable;
@@ -985,7 +996,8 @@ $('#admin-att-export').onclick=()=>{
  const race=seriesRaces.find(r=>String(r.id)===$('#admin-att-race').value);
  if(!race)return;
  const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
- const rows=[['Nickname','Scuderia','Lega','Stato'],...filteredAdminAttendanceRows().map(r=>[r.nickname,r.team,race.league==='U'?'Griglia unica':race.league,r.status==='present'?'Presente':r.status==='absent'?'Assente':'In attesa'])];
+ const byTeam=attendanceUsesTeams(race);
+ const rows=[['Nickname',...(byTeam?['Scuderia']:[]),'Lega','Stato'],...filteredAdminAttendanceRows().map(r=>[r.nickname,...(byTeam?[r.team]:[]),race.league==='U'?'Griglia unica':race.league,r.status==='present'?'Presente':r.status==='absent'?'Assente':'In attesa'])];
  const csv='\uFEFF'+rows.map(row=>row.map(csvCell).join(';')).join('\r\n');
  const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}),url=URL.createObjectURL(blob),link=document.createElement('a');
  link.href=url;link.download=`Hydra_Presenze_${race.league}_${race.race_date||'gara'}.csv`;
