@@ -217,12 +217,16 @@ async function renderCalendarPreviews(){
   const previous=menu.querySelector('[aria-pressed="true"]')?.dataset.calendarPreview;
   root.innerHTML=[...groups].map(([name,races],index)=>`<section class="series-calendar-preview" data-preview-index="${index}" hidden>
    <h3>${esc(name)}</h3><p class="muted">Calendario in anteprima · ${races.length} gare</p>
-   <ol>${races.map(race=>{
+   <div class="calendar-grid">${races.map(race=>{
     const circuit=circuitInfo(race.circuit);
-    return `<li><img src="${circuitImage(race.circuit)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='mystery.svg'">
-     <div><small>Round ${esc(race.round_number)}${race.league==='U'?'':` · Lega ${esc(race.league)}`}</small>
-     <strong>${circuit?.flag||'🏁'} ${esc(race.circuit)}</strong><span>${esc(calendarDate(race.race_date))}</span></div></li>`;
-   }).join('')}</ol>
+    const round=String(race.round_number).padStart(2,'0');
+    return `<article class="calendar-card">
+     <div class="calendar-card-top"><span><span class="calendar-country-flag">${circuit?.flag||'🏁'}</span> ROUND ${esc(round)}<span class="calendar-mobile-track"> – ${esc(circuit?.name||race.circuit)}</span></span><span class="calendar-card-badge">ANTEPRIMA</span></div>
+     <div class="calendar-card-art" aria-hidden="true"><img src="${circuitImage(race.circuit)}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'"><span class="calendar-art-number">${esc(round)}</span></div>
+     <div class="calendar-card-main"><h3>${esc(race.circuit)}</h3><p>HYDRA GRAND PRIX</p></div>
+     <div class="calendar-leagues"><div class="calendar-league"><span class="calendar-league-name">${race.league==='U'?'Griglia unica':`Lega ${esc(race.league)}`}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span></div></div>
+    </article>`;
+   }).join('')}</div>
   </section>`).join('');
   menu.innerHTML=[series[0]?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
   const buttons=[...menu.querySelectorAll('button')];
