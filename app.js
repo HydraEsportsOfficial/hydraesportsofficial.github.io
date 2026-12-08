@@ -199,21 +199,49 @@ async function renderCalendarPreviews(){
  const root=$('#calendar-previews');
  try{
   const rows=await request('/rest/v1/rpc/hydra_calendar_previews');
+  const menu=$('#calendar-series-switch');
+  const active=$('#calendar-current-series');
+  if(!rows.length){
+   root.hidden=true;
+   menu.hidden=true;
+   active.hidden=false;
+   return;
+  }
+  const series=await request('/rest/v1/hydra_series?select=name&status=eq.active');
   const groups=new Map();
   for(const race of rows){
    if(!groups.has(race.series_name))groups.set(race.series_name,[]);
    groups.get(race.series_name).push(race);
   }
-  root.innerHTML=[...groups].map(([name,races])=>`<details class="series-calendar-preview">
-   <summary><strong>${esc(name)}</strong><span>Calendario in anteprima · ${races.length} gare</span></summary>
+  const names=[...groups.keys()];
+  const previous=menu.querySelector('[aria-pressed="true"]')?.dataset.calendarPreview;
+  root.innerHTML=[...groups].map(([name,races],index)=>`<section class="series-calendar-preview" data-preview-index="${index}" hidden>
+   <h3>${esc(name)}</h3><p class="muted">Calendario in anteprima · ${races.length} gare</p>
    <ol>${races.map(race=>{
     const circuit=circuitInfo(race.circuit);
     return `<li><img src="${circuitImage(race.circuit)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='mystery.svg'">
      <div><small>Round ${esc(race.round_number)}${race.league==='U'?'':` · Lega ${esc(race.league)}`}</small>
      <strong>${circuit?.flag||'🏁'} ${esc(race.circuit)}</strong><span>${esc(calendarDate(race.race_date))}</span></div></li>`;
    }).join('')}</ol>
-  </details>`).join('');
-  root.hidden=!groups.size;
+  </section>`).join('');
+  menu.innerHTML=[series[0]?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
+  const buttons=[...menu.querySelectorAll('button')];
+  const panels=[...root.querySelectorAll('[data-preview-index]')];
+  function select(index){
+   if(index>=0)$('#calendar-close')?.click();
+   active.hidden=index>=0;
+   root.hidden=index<0;
+   panels.forEach((panel,i)=>{panel.hidden=i!==index;});
+   buttons.forEach((button,i)=>{
+    const selected=i===index+1;
+    button.classList.toggle('selected',selected);
+    button.setAttribute('aria-pressed',String(selected));
+   });
+  }
+  buttons.forEach((button,i)=>button.onclick=()=>select(i-1));
+  const previousIndex=Number(previous??-1);
+  select(previousIndex>=0&&previousIndex<panels.length?previousIndex:-1);
+  menu.hidden=false;
  }catch(error){console.warn('Anteprima serie non disponibile',error);}
 }
 function circuitOptionLabel(circuit){

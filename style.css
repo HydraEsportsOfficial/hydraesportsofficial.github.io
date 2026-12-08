@@ -911,3 +911,9 @@ body:has(.page.active)::after{
 .series-calendar-preview li img{width:80px;height:76px;object-fit:cover}
 .series-calendar-preview li div{display:grid;gap:3px;padding:5px 5px 5px 0}
 .series-calendar-preview li :is(small,span){color:#a6b4c6;font-size:.8rem}
+
+#calendar-series-switch[hidden]{display:none!important}
+#calendar-series-switch:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+#calendar-series-switch button{flex:1 1 135px}
+.series-calendar-preview h3{margin:12px 14px 4px;color:#f1d59c}
+.series-calendar-preview>p{margin:0 14px 12px}
