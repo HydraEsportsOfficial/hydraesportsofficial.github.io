@@ -213,6 +213,18 @@ function circuitInfo(name){
 }
 function circuitImage(name){return circuitInfo(name)?.image||'mystery.svg'}
 const circuitCountries=new Intl.DisplayNames(['it'],{type:'region'});
+function circuitCountryCode(flag){
+ const letters=[...(flag||'')].map(symbol=>symbol.codePointAt(0)-0x1f1e6);
+ return letters.length===2&&letters.every(letter=>letter>=0&&letter<=25)
+  ?String.fromCharCode(...letters.map(letter=>65+letter)):'';
+}
+function calendarFlagImages(circuits){
+ return [...new Set(circuits.map(circuit=>circuit?.flag||'🏁'))].map(flag=>{
+  const code=circuitCountryCode(flag);
+  return code?`<img src="assets/flags/${code.toLowerCase()}.svg" width="24" height="18" alt="${esc(circuitCountries.of(code))}">`
+   :`<span aria-hidden="true">${flag}</span>`;
+ }).join(' ');
+}
 async function renderCalendarPreviews(){
  const root=$('#calendar-previews');
  try{
@@ -265,7 +277,7 @@ async function renderCalendarPreviews(){
     const tag=wholeCard?'button':'article';
     const round=String(number).padStart(2,'0');
     const names=[...new Set(entries.map(race=>circuitInfo(race.circuit)?.name||race.circuit))];
-    const flags=[...new Set(entries.map(race=>circuitInfo(race.circuit)?.flag||'🏁'))].join(' ');
+    const flags=calendarFlagImages(entries.map(race=>circuitInfo(race.circuit)));
     const pictures=[...new Set(entries.map(race=>circuitImage(race.circuit)))];
     const status=entries.every(race=>race.status==='official')?'CONCLUSO':entries.some(race=>race.status==='scheduled')?'IN PROGRAMMA':'IN ATTESA DEI RISULTATI';
     const leagues=sessions.map(({race,league})=>`<div class="calendar-league"><span class="calendar-league-name">${esc(league)}${names.length>1?` · ${esc(circuitInfo(race.circuit)?.name||race.circuit)}`:''}</span><span class="calendar-league-date">${esc(calendarDate(race.race_date))}</span>${combined&&race.sprint_enabled?'<span class="calendar-league-status">SPRINT</span>':''}</div>`).join('');
@@ -323,9 +335,8 @@ async function renderCalendarPreviews(){
  }catch(error){console.warn('Anteprima serie non disponibile',error);}
 }
 function circuitOptionLabel(circuit){
- const letters=[...circuit.flag].map(symbol=>symbol.codePointAt(0)-0x1f1e6);
- if(letters.length!==2||letters.some(letter=>letter<0||letter>25))return circuit.name;
- const code=String.fromCharCode(...letters.map(letter=>65+letter));
+ const code=circuitCountryCode(circuit.flag);
+ if(!code)return circuit.name;
  return `${circuitCountries.of(code).toLocaleUpperCase('it')} – ${circuit.name}`;
 }
 function circuitEditorFields(saved){
@@ -428,7 +439,7 @@ function renderCalendar(races,results){
   const names=circuitNames(rr);
   const pictures=[...new Set((names.length?names:['']).map(circuitImage))];
   const circuits=names.map(circuitInfo);
-  const flags=[...new Set(circuits.map(circuit=>circuit?.flag||'🏁'))].join(' ');
+  const flags=calendarFlagImages(circuits);
   const mobileTitle=names.map((name,index)=>circuits[index]?.name||name).join(' / ');
   const hasScheduledRace=rr.some(r=>r.status==='scheduled'&&!calendarAwaitingResults(r,today));
   const badge=done?'CONCLUSO':isNext?'PROSSIMO ROUND':!hasScheduledRace&&rr.some(r=>calendarAwaitingResults(r,today))?'IN ATTESA DEI RISULTATI':'IN PROGRAMMA';
@@ -437,7 +448,7 @@ function renderCalendar(races,results){
    return `<div class="calendar-league"><span class="calendar-league-name">LEGA ${l}${r&&names.length>1?` · ${esc(circuitInfo(r.circuit)?.name||r.circuit)}`:''}</span><span class="calendar-league-date">${r?esc(calendarDate(r.race_date)):'Non programmata'}</span><span class="calendar-league-status ${r?.status==='official'?'is-done':''}">${esc(calendarStatus(r,today))}</span></div>`;
   }).join('');
   return `<button type="button" class="calendar-card ${isNext?'calendar-card-next':''} ${done?'calendar-card-done':''} ${calendarSelectedRound===n?'calendar-card-active':''}" data-calendar-round="${n}" aria-expanded="${calendarSelectedRound===n?'true':'false'}">
-    <div class="calendar-card-top"><span><span class="calendar-country-flag" aria-label="Bandiera del paese ospitante">${flags||'🏁'}</span> ROUND ${String(n).padStart(2,'0')}<span class="calendar-mobile-track"> – ${esc(mobileTitle||circuitFor(rr))}</span></span><span class="calendar-card-badge">${badge}</span></div>
+    <div class="calendar-card-top"><span><span class="calendar-country-flag">${flags||'🏁'}</span> ROUND ${String(n).padStart(2,'0')}<span class="calendar-mobile-track"> – ${esc(mobileTitle||circuitFor(rr))}</span></span><span class="calendar-card-badge">${badge}</span></div>
     <div class="calendar-card-art" aria-hidden="true"><div class="calendar-circuit-images">${pictures.map(src=>`<img src="${src}" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='mystery.svg'">`).join('')}</div><span class="calendar-art-number">${String(n).padStart(2,'0')}</span></div>
     <div class="calendar-card-main"><h3>${esc(circuitFor(rr))}</h3><p>HYDRA GRAND PRIX</p></div>
     <div class="calendar-leagues">${leagues}</div><div class="calendar-card-foot">${hasScheduledRace?'CONFERMA PRESENZA':'DETTAGLI E RISULTATI'} <span>↗</span></div></button>`;
