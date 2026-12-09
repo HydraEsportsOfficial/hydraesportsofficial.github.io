@@ -519,6 +519,13 @@ function renderCalendar(races,results){
 
 
 // Hydra 3.2: confirmations for each scheduled race, retaining nickname-based access.
+function attendanceDrivers(race,league=race?.league,includeArchived=false){
+ const ids=publicSeries.find(series=>String(series.id)===String(race?.series_id))?.attendance_driver_ids;
+ const selected=ids==null?null:new Set(ids.map(String));
+ return (data.hydra_drivers||[]).filter(driver=>
+  (includeArchived&&!selected||!driver.archived)&&(league==='U'||driver.league===league)
+  &&(!selected||selected.has(String(driver.id))));
+}
 function attendanceUsesTeams(race){
  return publicSeries.find(series=>String(series.id)===String(race?.series_id))?.attendance_by_team!==false;
 }
@@ -533,7 +540,7 @@ function attendanceGroupedList(drivers,rows,byTeam=true){
  return groups.map(g=>'<section class="attendance-team-group'+(g.name==='Piloti WILD'?' attendance-wild-group':'')+'"><h4 class="attendance-team-heading">'+(g.name==='Piloti WILD'?'<span class="attendance-team-wild-icon" aria-hidden="true">W</span>':(hydraTeamLogo(g.name)?'<img class="attendance-team-logo" src="'+esc(hydraTeamLogo(g.name))+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">':''))+'<span>'+esc(g.name)+'</span></h4>'+renderRows(g.drivers)+'</section>').join('');
 }
 function calendarAttendancePanel(r){
- const drivers=(data.hydra_drivers||[]).filter(d=>!d.archived&&d.league===r.league).sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
+ const drivers=attendanceDrivers(r).sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
  const rows=(data.hydra_attendance||[]).filter(x=>String(x.race_id)===String(r.id));
  const statuses=new Map(rows.map(x=>[String(x.driver_id),x.response]));
  const present=drivers.filter(d=>statuses.get(String(d.id))==='present').length;
@@ -597,7 +604,7 @@ function renderCalendarModal(){
  const race=calendarModalRace(),league=race?.league||$('#calendar-modal-league').value,driver=$('#calendar-modal-driver');
  const old=driver.value;
  const byTeam=attendanceUsesTeams(race);
- const drivers=(data.hydra_drivers||[]).filter(d=>!d.archived&&(league==='U'||d.league===league)).sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
+ const drivers=attendanceDrivers(race,league).sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'));
  driver.innerHTML='<option value="">Seleziona il tuo nickname</option>'+drivers.map(d=>`<option value="${d.id}">${esc(d.gamertag)}${byTeam?` · ${esc(nameOf('hydra_teams',d.team_id)||'WILD')}`:''}</option>`).join('');
  if(drivers.some(d=>String(d.id)===old))driver.value=old;
  $('#calendar-modal-race').textContent=`Round ${String(calendarModalRound).padStart(2,'0')} · ${league==='U'?'Griglia unica':'Lega '+league} · ${race?.circuit||'Gara non programmata'}`;
@@ -745,7 +752,7 @@ const seriesPicker=$('#admin-series-select');
 function selectedAdminSeries(){return adminSeries.find(series=>String(series.id)===seriesPicker.value);}
 async function loadAdminSeries(races){
  const [series,allRaces]=await Promise.all([
-  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship,affects_championship,calendar_columns&order=id.asc'),
+  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship,affects_championship,calendar_columns,attendance_driver_ids&order=id.asc'),
   races??request('/rest/v1/hydra_races?select=*&order=id.asc')
  ]);
  const previous=seriesPicker.value;
@@ -796,6 +803,26 @@ $('#admin-series-form').onsubmit=async event=>{
  finally{button.disabled=false}
 };
 
+const rosterForm=$('#admin-attendance-roster');
+const rosterMode=rosterForm.elements.mode;
+const rosterList=$('#admin-attendance-roster-list');
+rosterMode.onchange=()=>{rosterList.hidden=rosterMode.value!=='selected';};
+rosterForm.onsubmit=async event=>{
+ event.preventDefault();
+ const series=selectedAdminSeries();
+ if(!series||!token)return;
+ const ids=rosterMode.value==='selected'?new FormData(rosterForm).getAll('driver_id').map(Number):null;
+ const button=rosterForm.querySelector('button');
+ const status=$('#admin-series-status');
+ button.disabled=true;
+ try{
+  await request('/rest/v1/rpc/hydra_save_attendance_roster',{method:'POST',
+   body:JSON.stringify({p_series_id:series.id,p_driver_ids:ids})});
+  await load();
+  status.textContent='Iscritti alle presenze salvati.';
+ }catch(error){status.textContent=error.message}
+ finally{button.disabled=false}
+};
 const seriesEditForm=$('#admin-series-edit-form');
 function renderSeriesEditor(series){
  const badges=$('#admin-series-badges');
@@ -816,6 +843,12 @@ function renderSeriesEditor(series){
    adminSeriesRaces.some(race=>String(race.series_id)===String(series.id)&&race.status!=='scheduled');
  }
  if(!series)return;
+ const selected=new Set((series.attendance_driver_ids||[]).map(String));
+ rosterMode.value=series.attendance_driver_ids==null?'all':'selected';
+ rosterList.innerHTML=(data.hydra_drivers||[]).filter(driver=>!driver.archived)
+  .sort((a,b)=>a.gamertag.localeCompare(b.gamertag,'it'))
+  .map(driver=>`<label style="display:block;padding:4px"><input type="checkbox" class="series-checkbox" name="driver_id" value="${esc(driver.id)}" ${selected.has(String(driver.id))?'checked':''}> ${esc(driver.gamertag)} · Lega ${esc(driver.league)}</label>`).join('');
+ rosterMode.onchange();
  if(details.dataset.seriesId!==String(series.id))details.open=false;
  details.dataset.seriesId=String(series.id);
  const fields=seriesEditForm.elements;
@@ -1081,13 +1114,13 @@ function romeNowParts(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'E
 function deadlinePassed(r){const explicit=attDeadline(r);if(explicit)return Date.now()>=Date.parse(explicit);const now=romeNowParts();return now.date>r.race_date || (now.date===r.race_date && now.time>='18:00')}
 
 function renderAttendance(){
- const race=attendanceRace(),drivers=(data.hydra_drivers||[]).filter(d=>d.league===attLeague.value).sort((a,b)=>a.gamertag.localeCompare(b.gamertag));
+ const race=attendanceRace(),drivers=attendanceDrivers(race,attLeague.value,true).sort((a,b)=>a.gamertag.localeCompare(b.gamertag));
  const old=attDriver.value;attDriver.innerHTML='<option value="">Seleziona il tuo nickname</option>'+drivers.map(d=>`<option value="${d.id}">${esc(d.gamertag)} · ${esc(nameOf('hydra_teams',d.team_id))}</option>`).join('');if(drivers.some(d=>String(d.id)===old))attDriver.value=old;
  const raceEl=$('#attendance-race'),counts=$('#attendance-counts'),list=$('#attendance-list');
  if(!race){raceEl.innerHTML='<p class="empty">Nessuna prossima gara programmata per questa lega. La Direzione Gara deve inserire la data nel calendario.</p>';counts.innerHTML='';list.innerHTML='';attDriver.disabled=true;$('#attendance-yes').disabled=$('#attendance-no').disabled=true;$('#attendance-current').textContent='';setAttendanceChoiceState($('#attendance-yes'),$('#attendance-no'),null);return}
  const closed=deadlinePassed(race);raceEl.innerHTML=`<strong>Round ${race.round_number} · ${esc(race.circuit)}</strong><p>${esc(race.race_date)} · Lega ${esc(race.league)}</p><p class="muted">Scadenza: ${attDeadline(race)?esc(italyDate(attDeadline(race))):'ore 18:00 del giorno della gara (Italia)'} · ${closed?'Conferme chiuse':'Conferme aperte'}</p>`;
  attDriver.disabled=false;$('#attendance-yes').disabled=$('#attendance-no').disabled=closed;
- const rows=(data.hydra_attendance||[]).filter(x=>x.race_id===race.id);const present=rows.filter(x=>x.response==='present').length,absent=rows.filter(x=>x.response==='absent').length;
+ const rows=(data.hydra_attendance||[]).filter(x=>x.race_id===race.id&&drivers.some(d=>d.id===x.driver_id));const present=rows.filter(x=>x.response==='present').length,absent=rows.filter(x=>x.response==='absent').length;
  counts.innerHTML=`<div><b>${present}</b><small>Presenti</small></div><div><b>${absent}</b><small>Assenti</small></div><div><b>${Math.max(0,drivers.length-present-absent)}</b><small>In attesa</small></div>`;
  list.innerHTML=attendanceGroupedList(drivers,rows);
  const mine=rows.find(x=>String(x.driver_id)===attDriver.value);$('#attendance-current').textContent=attDriver.value?`Risposta attuale: ${mine?.response==='present'?'Presente':mine?.response==='absent'?'Assente':'In attesa'}`:'Seleziona il tuo nickname per confermare.';
@@ -1099,7 +1132,7 @@ attLeague.onchange=()=>{attDriver.value='';$('#attendance-message').textContent=
 $('#attendance-yes').onclick=()=>saveAttendance('present');$('#attendance-no').onclick=()=>saveAttendance('absent');
 function renderAttendanceAdmin(){if(!token)return;const select=$('#admin-att-race'),old=select.value;const races=seriesRaces.filter(r=>r.status==='scheduled'&&r.session_type!=='sprint'&&publicSeries.some(series=>series.status==='active'&&String(series.id)===String(r.series_id))).sort((a,b)=>(a.race_date||'9999').localeCompare(b.race_date||'9999'));
  select.innerHTML='<option value="">Seleziona una gara programmata</option>'+races.map(r=>`<option value="${r.id}">${esc((publicSeries.find(series=>String(series.id)===String(r.series_id))?.name||'')+' · R'+r.round_number+' · '+r.circuit+' · '+(r.league==='U'?'Griglia unica':'Lega '+r.league)+' · '+(r.race_date||'data mancante'))}</option>`).join('');if(races.some(r=>String(r.id)===old))select.value=old;updateAdminAttendanceRace();renderAdminAttendanceSummary()}
-function updateAdminAttendanceRace(){const race=seriesRaces.find(r=>String(r.id)===$('#admin-att-race').value);const sel=$('#admin-att-driver');sel.innerHTML='<option value="">Seleziona pilota</option>'+((data.hydra_drivers||[]).filter(d=>race&&(race.league==='U'?!d.archived:d.league===race.league)).map(d=>`<option value="${d.id}">${esc(d.gamertag)}</option>`).join(''));const saved=race&&attDeadline(race);$('#admin-att-deadline').value=saved?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(saved)).replace(' ','T'):(race?.race_date?race.race_date+'T18:00':'');renderAdminAttendanceSummary()}
+function updateAdminAttendanceRace(){const race=seriesRaces.find(r=>String(r.id)===$('#admin-att-race').value);const sel=$('#admin-att-driver');sel.innerHTML='<option value="">Seleziona pilota</option>'+((race?attendanceDrivers(race,race.league,race.league!=='U'):[]).map(d=>`<option value="${d.id}">${esc(d.gamertag)}</option>`).join(''));const saved=race&&attDeadline(race);$('#admin-att-deadline').value=saved?new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(saved)).replace(' ','T'):(race?.race_date?race.race_date+'T18:00':'');renderAdminAttendanceSummary()}
 $('#admin-att-race').onchange=updateAdminAttendanceRace;
 // Convert a Rome wall-clock date to UTC, accounting for DST independently of the browser time zone.
 function romeToIso(local){let guess=Date.parse(local+':00Z');for(let i=0;i<3;i++){const shown=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Rome',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(guess)).replace(' ','T');guess+=Date.parse(local+':00Z')-Date.parse(shown+':00Z')}return new Date(guess).toISOString()}
@@ -1111,7 +1144,7 @@ function adminAttendanceRows(){
  const race=seriesRaces.find(r=>String(r.id)===$('#admin-att-race').value);
  if(!race)return [];
  const responses=new Map((data.hydra_attendance||[]).filter(a=>a.race_id===race.id).map(a=>[String(a.driver_id),a.response]));
- return (data.hydra_drivers||[]).filter(d=>race.league==='U'?!d.archived:d.league===race.league).map(d=>({
+ return attendanceDrivers(race,race.league,race.league!=='U').map(d=>({
    nickname:d.gamertag,teamId:d.team_id,team:nameOf('hydra_teams',d.team_id)||'Senza scuderia',
    status:responses.get(String(d.id))||'pending'
  })).sort((a,b)=>a.nickname.localeCompare(b.nickname,'it',{sensitivity:'base'}));
