@@ -72,9 +72,26 @@ function honourBadges(awards){
 }
 function renderHonours(){
  const sections=publicSeries.filter(series=>Object.keys(series.honours||{}).length).map(series=>{
-  const awards=Object.entries(series.honours).sort(([a],[b])=>a.localeCompare(b));
-  return `<section><h4>${esc(series.name)}</h4><ul>${awards.map(([slot,id])=>
-   `<li>${honourIcon(slot)} ${esc(honourCategory(slot))} · <strong>${esc(nameOf(slot==='team'?'hydra_teams':'hydra_drivers',id)||'—')}</strong></li>`).join('')}</ul></section>`;
+  const honours=series.honours;
+  const podiums=(series.format==='single'?['U']:['A','B']).map(league=>{
+   const places=[1,2,3].filter(place=>honours[league+place]);
+   if(!places.length)return '';
+   return `<section class="honours-category">
+    <h5>${league==='U'?'Classifica piloti':`Lega ${league}`}</h5>
+    <ol class="honours-podium">${places.map(place=>`<li class="honours-place honours-place-${place}" value="${place}">
+     <span class="honours-medal" aria-hidden="true">${honourIcons[place]}</span>
+     <strong>${esc(nameOf('hydra_drivers',honours[league+place]))}</strong>
+    </li>`).join('')}</ol>
+   </section>`;
+  }).join('');
+  const team=(data.hydra_teams||[]).find(team=>String(team.id)===String(honours.team));
+  const constructors=honours.team?`<section class="honours-category honours-constructors">
+   <h5>Costruttori</h5><div class="honours-place honours-place-1">
+    <span class="honours-medal" aria-hidden="true">🏆</span>${team?hydraTeamMark(team):''}
+    <strong>${esc(team?.name||'—')}</strong>
+   </div>
+  </section>`:'';
+  return `<section class="honours-season"><h4>${esc(series.name)}</h4><div class="honours-categories">${podiums}${constructors}</div></section>`;
  });
  $('#standings-honours-list').innerHTML=sections.join('')||'<p class="muted">Nessun piazzamento pubblicato.</p>';
 }
