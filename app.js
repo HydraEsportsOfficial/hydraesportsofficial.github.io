@@ -60,7 +60,11 @@ function honoursFor(record,team=false){
  const ids=team?[String(record.id)]:drivers.filter(driver=>driver.gamertag===record.gamertag).map(driver=>String(driver.id));
  return publicSeries.flatMap(series=>Object.entries(series.honours||{})
   .filter(([slot,id])=>(slot==='team')===team&&ids.includes(String(id)))
-  .map(([slot])=>({icon:honourIcon(slot),label:`${series.name} · ${honourCategory(slot)}`,official:series.affects_championship})));
+  .map(([slot,id])=>{
+   const teamAtAward=series.medal_teams?.[slot];
+   const teamLabel=String(teamAtAward?.driver_id)===String(id)?teamAtAward.name:'';
+   return {icon:honourIcon(slot),label:[series.name,honourCategory(slot),teamLabel].filter(Boolean).join(' · '),official:series.affects_championship};
+  }));
 }
 function honourSummary(awards){
  return [true,false].map(official=>Object.values(honourIcons).map(icon=>{
@@ -781,7 +785,7 @@ const seriesPicker=$('#admin-series-select');
 function selectedAdminSeries(){return adminSeries.find(series=>String(series.id)===seriesPicker.value);}
 async function loadAdminSeries(races){
  const [series,allRaces]=await Promise.all([
-  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship,affects_championship,calendar_columns,attendance_driver_ids,honours&order=id.asc'),
+  request('/rest/v1/hydra_series?select=id,name,format,status,calendar_preview,featured,original_championship,affects_championship,calendar_columns,attendance_driver_ids,honours,medal_teams&order=id.asc'),
   races??request('/rest/v1/hydra_races?select=*&order=id.asc')
  ]);
  const previous=seriesPicker.value;
@@ -862,23 +866,45 @@ function renderHonoursEditor(series){
  if(series.affects_championship)fields.push(['team',teams]);
  $('#admin-series-honours-fields').innerHTML=fields.map(([slot,candidates])=>{
   const label=record=>slot==='team'?record.name:record.gamertag;
+  const recipient=series.honours?.[slot];
+  const savedTeam=series.medal_teams?.[slot];
+  const selectedTeam=String(savedTeam?.driver_id)===String(recipient)?savedTeam?.team_id:null;
   return `<label class="field">${honourIcon(slot)} ${honourCategory(slot)}
    <select name="${slot}"><option value="">Da assegnare</option>${[...candidates]
     .sort((a,b)=>label(a).localeCompare(label(b),'it'))
-    .map(record=>`<option value="${esc(record.id)}" ${String(series.honours?.[slot])===String(record.id)?'selected':''}>${esc(label(record))}</option>`).join('')}</select></label>`;
+    .map(record=>`<option value="${esc(record.id)}" ${String(recipient)===String(record.id)?'selected':''}>${esc(label(record))}</option>`).join('')}</select></label>
+   ${slot==='team'?'':`<label class="field">Scuderia della medaglia · ${honourCategory(slot)}
+    <select name="medal_team_${slot}" ${recipient?'':'disabled'}><option value="">Non indicata</option>${[...teams]
+     .sort((a,b)=>a.name.localeCompare(b.name,'it'))
+     .map(team=>`<option value="${esc(team.id)}" ${String(selectedTeam)===String(team.id)?'selected':''}>${esc(String(selectedTeam)===String(team.id)?savedTeam.name:team.name)}</option>`).join('')}</select></label>`}`;
  }).join('');
+ for(const [slot] of fields){
+  const teamSelect=honoursForm.elements['medal_team_'+slot];
+  if(!teamSelect)continue;
+  const driverSelect=honoursForm.elements[slot];
+  teamSelect.disabled=!driverSelect.value;
+  driverSelect.onchange=()=>{
+   teamSelect.value='';
+   teamSelect.disabled=!driverSelect.value;
+  };
+ }
 }
 honoursForm.onsubmit=async event=>{
  event.preventDefault();
  const series=selectedAdminSeries();
  if(!series||!token)return;
- const awards=Object.fromEntries([...new FormData(honoursForm)].filter(([,id])=>id));
+ const awards={},medalTeams={};
+ for(const [key,id] of new FormData(honoursForm)){
+  if(!id)continue;
+  if(key.startsWith('medal_team_'))medalTeams[key.slice('medal_team_'.length)]=id;
+  else awards[key]=id;
+ }
  const button=honoursForm.querySelector('button');
  const status=$('#admin-series-status');
  button.disabled=true;
  try{
   await request('/rest/v1/rpc/hydra_save_series_honours',{method:'POST',
-   body:JSON.stringify({p_series_id:series.id,p_honours:awards})});
+   body:JSON.stringify({p_series_id:series.id,p_honours:awards,p_medal_teams:medalTeams})});
   await load();
   status.textContent='Albo d’oro salvato.';
  }catch(error){status.textContent=error.message}

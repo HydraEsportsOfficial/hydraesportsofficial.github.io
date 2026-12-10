@@ -63,18 +63,21 @@ function driverMedals(driver){
  const driverIds=new Set(data.hydra_drivers.filter(item=>item.gamertag===driver.gamertag).map(item=>String(item.id)));
  const medals=(data.hydra_series||[]).filter(series=>series.status!=='draft').flatMap(series=>
   Object.entries(series.honours||{}).filter(([slot,id])=>/^[ABU][1-3]$/.test(slot)&&driverIds.has(String(id)))
-   .map(([slot])=>{
+   .map(([slot,id])=>{
     const place=Number(slot[1]);
     const category=slot[0]==='U'?'Griglia unica':'Lega '+slot[0];
     const icon=['🥇','🥈','🥉'][place-1];
+    const historicalTeam=series.medal_teams?.[slot];
+    const teamLabel=String(historicalTeam?.driver_id)===String(id)?historicalTeam.name:'';
+
     return `<li class="honours-place honours-place-${place}"><span class="honours-medal" aria-hidden="true">${icon}</span>
-     <span><strong>${escapeHtml(series.name)}</strong><br><small>${category} · ${place}° posto</small></span></li>`;
+     <span><strong>${escapeHtml(series.name)}</strong><br><small>${category} · ${place}° posto${teamLabel?' · '+escapeHtml(teamLabel):''}</small></span></li>`;
    }));
  return medals.length?`<section class="hp-panel hp-full"><h2>Medaglie di campionato</h2><ul class="honours-podium">${medals.join('')}</ul></section>`:'';
 }
 async function loadDriverMedals(){
  try{
-  const response=await fetch(API+'/rest/v1/hydra_series?select=name,status,honours&order=id.desc',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
+  const response=await fetch(API+'/rest/v1/hydra_series?select=name,status,honours,medal_teams&order=id.desc',{headers:{apikey:KEY,Authorization:'Bearer '+KEY}});
   if(response.ok)data.hydra_series=await response.json();
  }catch(error){console.warn('Medaglie non disponibili',error);}
 }
