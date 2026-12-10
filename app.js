@@ -70,37 +70,7 @@ function honourBadges(awards){
  }).filter(Boolean).join(' ')).filter(Boolean).join(' · ');
  return `<details class="honour-badge"><summary aria-label="Piazzamenti nell’Albo d’oro">${summary}</summary><ul>${awards.map(award=>`<li>${award.icon} ${esc(award.label)}</li>`).join('')}</ul></details>`;
 }
-function renderHonours(){
- const sections=publicSeries.filter(series=>Object.keys(series.honours||{}).length).map(series=>{
-  const honours=series.honours;
-  const podiums=(series.format==='single'?['U']:['A','B']).map(league=>{
-   const places=[1,2,3].filter(place=>honours[league+place]);
-   if(!places.length)return '';
-   return `<section class="honours-category">
-    <h5>${league==='U'?'Classifica piloti':`Lega ${league}`}</h5>
-    <ol class="honours-podium">${places.map(place=>`<li class="honours-place honours-place-${place}" value="${place}">
-     <span class="honours-medal" aria-hidden="true">${honourIcons[place]}</span>
-     <strong>${esc(nameOf('hydra_drivers',honours[league+place]))}</strong>
-    </li>`).join('')}</ol>
-   </section>`;
-  }).join('');
-  const team=(data.hydra_teams||[]).find(team=>String(team.id)===String(honours.team));
-  const constructors=honours.team?`<section class="honours-category honours-constructors">
-   <h5>Costruttori</h5><div class="honours-place honours-place-1">
-    <span class="honours-medal" aria-hidden="true">🏆</span>${team?hydraTeamMark(team):''}
-    <strong>${esc(team?.name||'—')}</strong>
-   </div>
-  </section>`:'';
-  return `<section class="honours-season"><h4>${esc(series.name)}</h4><div class="honours-categories">${podiums}${constructors}</div></section>`;
- });
- $('#standings-honours-list').innerHTML=sections.join('')||'<p class="muted">Nessun piazzamento pubblicato.</p>';
-}
-$('#open-standings-honours').onclick=()=>{
- const panel=$('#standings-honours');
- panel.focus({preventScroll:true});
- panel.scrollIntoView({block:'start'});
-};
-function hydraStandingsTable(rows,isDrivers){if(!rows.length)return '<p class="empty">Nessun dato ancora pubblicato.</p>';const leaderPoints=Math.max(...rows.map(x=>Number(isDrivers?x.driver.points:x.team.points)||0));return `<div class="standings-scroll"><table class="hydra-standings"><thead><tr><th>POS</th><th>${isDrivers?'PILOTA / SCUDERIA':'SCUDERIA'}</th><th>PUNTI</th></tr></thead><tbody>${rows.map(x=>{const name=isDrivers?x.driver.gamertag:x.team.name;const t=x.team;return `<tr><td><span class="standings-rank ${x.rank<=3?'podium-rank':''}">${x.rank}</span></td><td>${isDrivers?`<button type="button" class="standing-identity" data-profile-id="${esc(x.driver.id)}">${hydraTeamMark(t)}<span><strong>${esc(name)}</strong><small>${esc(t?.name||'WILD')}</small></span></button>`:`<div class="standing-identity">${hydraTeamMark(t)}<strong>${esc(name)}</strong></div>`}${isDrivers?'':honourBadges(honoursFor(x.team,true))}</td><td class="standing-points">${Number(isDrivers?x.driver.points:x.team.points)||0}${x.rank>1?` <span class="standing-gap">(-${Math.max(0,leaderPoints-(Number(isDrivers?x.driver.points:x.team.points)||0))})</span>`:""}</td></tr>`}).join('')}</tbody></table></div>`}
+function hydraStandingsTable(rows,isDrivers){if(!rows.length)return '<p class="empty">Nessun dato ancora pubblicato.</p>';const leaderPoints=Math.max(...rows.map(x=>Number(isDrivers?x.driver.points:x.team.points)||0));return `<div class="standings-scroll"><table class="hydra-standings"><thead><tr><th>POS</th><th>${isDrivers?'PILOTA / SCUDERIA':'SCUDERIA'}</th><th>PUNTI</th></tr></thead><tbody>${rows.map(x=>{const name=isDrivers?x.driver.gamertag:x.team.name;const t=x.team;return `<tr><td><span class="standings-rank ${x.rank<=3?'podium-rank':''}">${x.rank}</span></td><td>${isDrivers?`<button type="button" class="standing-identity" data-profile-id="${esc(x.driver.id)}">${hydraTeamMark(t)}<span><strong>${esc(name)}</strong><small>${esc(t?.name||'WILD')}</small></span></button>`:`<div class="standing-identity">${hydraTeamMark(t)}<strong>${esc(name)}</strong></div>`}</td><td class="standing-points">${Number(isDrivers?x.driver.points:x.team.points)||0}${x.rank>1?` <span class="standing-gap">(-${Math.max(0,leaderPoints-(Number(isDrivers?x.driver.points:x.team.points)||0))})</span>`:""}</td></tr>`}).join('')}</tbody></table></div>`}
 function openDriverProfile(id){const d=(data.hydra_drivers||[]).find(x=>String(x.id)===String(id));if(!d)return;const races=data.hydra_races||[],results=(data.hydra_results||[]).filter(r=>String(r.driver_id)===String(id)),official=results.filter(r=>races.some(g=>String(g.id)===String(r.race_id)&&g.status==='official'));const team=(data.hydra_teams||[]).find(t=>String(t.id)===String(d.team_id));const points=official.reduce((n,r)=>n+(Number(r.points)||0),0);const placed=official.filter(r=>r.status==='classified'&&Number(r.finishing_position)>0);const wins=placed.filter(r=>Number(r.finishing_position)===1).length,podiums=placed.filter(r=>Number(r.finishing_position)<=3).length,best=placed.length?Math.min(...placed.map(r=>Number(r.finishing_position))):null;const allDrivers=(data.hydra_drivers||[]).filter(x=>x.league===d.league).map(x=>({id:x.id,pts:(data.hydra_results||[]).filter(r=>String(r.driver_id)===String(x.id)&&races.some(g=>String(g.id)===String(r.race_id)&&g.status==='official')).reduce((n,r)=>n+Number(r.points||0),0)})).sort((x,y)=>y.pts-x.pts);const position=allDrivers.findIndex(x=>String(x.id)===String(d.id))+1;const poles=official.filter(r=>Number(r.qualifying_position)===1).length,fastLaps=official.filter(r=>r.fastest_lap===true||String(r.fastest_lap)==='true').length;const allPoints=results.filter(r=>races.some(g=>String(g.id)===String(r.race_id)&&g.status==='official')).reduce((n,r)=>n+(Number(r.points)||0),0);const stats=[['Punti Campionato',points],['Posizione in Campionato',position+'°'],['Gare Disputate',new Set(official.filter(r=>r.status!=='dns').map(r=>r.race_id)).size],['Vittorie Totali',wins],['Podi',podiums],['Miglior Piazzamento',best?best+'°':'—'],['Pole Position',poles],['Giri Veloci',fastLaps],['Punti Totali',allPoints]];$('#driver-profile-content').innerHTML=`<div class="profile-heading">${hydraTeamMark(team)}<div><div class="eyebrow">HYDRA ESPORTS · LEGA ${esc(d.league)}</div><h2 id="profile-name">${esc(d.gamertag)}</h2>${honourBadges(honoursFor(d))}<p>${esc(team?.name||'Pilota WILD')}</p></div></div><div class="profile-stats">${stats.map(([label,value])=>`<div><strong>${esc(value)}</strong><small>${esc(label)}</small></div>`).join('')}</div><h3>Storico gare</h3><div class="profile-results">${official.sort((x,y)=>{const a=races.find(g=>String(g.id)===String(x.race_id)),b=races.find(g=>String(g.id)===String(y.race_id));return (b?.round_number||0)-(a?.round_number||0)}).map(r=>{const race=races.find(g=>String(g.id)===String(r.race_id));const historic=(data.hydra_teams||[]).find(t=>String(t.id)===String(r.team_id));return `<div class="profile-result"><span><strong>R${esc(race?.round_number||'—')} · ${esc(race?.circuit||'GP')}</strong><small>${esc(historic?.name||'WILD')} · ${esc(r.status||'—')}</small></span><span>${r.finishing_position?esc(r.finishing_position)+'°':'—'} <b>${Number(r.points)||0} pt</b></span></div>`}).join('')||'<p class="empty">Nessuna gara ufficiale registrata.</p>'}</div>`;$('#driver-profile-overlay').hidden=false;document.body.classList.add('profile-open');$('.profile-close').focus()}
 function closeDriverProfile(){$('#driver-profile-overlay').hidden=true;document.body.classList.remove('profile-open')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-profile-id]');if(b){if(b.closest('#hydra-driver-directory')){window.location.href='pilota.html?id='+encodeURIComponent(b.dataset.profileId)}else{openDriverProfile(b.dataset.profileId)}return}if(e.target.closest('[data-close-profile]'))closeDriverProfile()});document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDriverProfile()});
@@ -187,7 +157,7 @@ driverLeagueButtons.forEach(button=>button.addEventListener('click',()=>{
  selectDriverLeague(button.dataset.driverLeague);
  updateDriverDirectory();
 }));
-function render(){renderHonours();showStandingsTab();renderDriverDirectory();const drivers=data.hydra_drivers||[],teams=data.hydra_teams||[],races=data.hydra_races||[],results=data.hydra_results||[];if($('#stat-drivers')) $('#stat-drivers').textContent=drivers.length;if($('#stat-teams')) $('#stat-teams').textContent=teams.length;if($('#stat-races')) $('#stat-races').textContent=races.length;
+function render(){showStandingsTab();renderDriverDirectory();const drivers=data.hydra_drivers||[],teams=data.hydra_teams||[],races=data.hydra_races||[],results=data.hydra_results||[];if($('#stat-drivers')) $('#stat-drivers').textContent=drivers.length;if($('#stat-teams')) $('#stat-teams').textContent=teams.length;if($('#stat-races')) $('#stat-races').textContent=races.length;
 const official=results.filter(r=>races.some(g=>g.id===r.race_id&&g.status==='official'));
 const driverById=new Map(drivers.map(d=>[String(d.id),d]));
 const leaguePoints=new Map(),combinedPoints=new Map();
