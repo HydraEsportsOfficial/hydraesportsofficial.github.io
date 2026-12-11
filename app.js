@@ -265,7 +265,6 @@ async function renderCalendarPreviews(){
    const series=extra.find(item=>String(item.id)===String(race.series_id));
    return series&&race.session_type!=='sprint'?[{...race,series_name:series.name}]:[];
   })];
-  renderSeriesRaceEditor();
   renderFeaturedSeries();
   const menu=$('#calendar-series-switch');
   const active=$('#calendar-current-series');

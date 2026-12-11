@@ -42,29 +42,41 @@ function seriesDriverOptions(drivers,selected){
 }
 
 function renderSeriesRaceEditor(){
- const root=$('#admin-series-race-editor');
- const series=publicSeries.filter(item=>item.status==='active'&&!item.affects_championship);
- root.hidden=!token||!series.length;
- if(root.hidden)return;
- const previous=root.querySelector('[name="race"]')?.value;
- root.innerHTML=`<section class="panel"><h4>Risultati delle altre serie</h4>
-  <label class="field">Serie<select name="series">${series.map(item=>`<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('')}</select></label>
-  <label class="field">Gran Premio<select name="race"></select></label><div data-series-result-fields></div></section>`;
- const seriesSelect=root.querySelector('[name="series"]'),raceSelect=root.querySelector('[name="race"]');
- const previousRace=seriesRaces.find(race=>String(race.id)===previous);
- if(previousRace&&series.some(item=>String(item.id)===String(previousRace.series_id)))seriesSelect.value=String(previousRace.series_id);
- function showRaces(){
-  raceSelect.innerHTML='<option value="">Scegli una gara</option>'+seriesRaces
-   .filter(race=>String(race.series_id)===seriesSelect.value)
-   .map(race=>`<option value="${esc(race.id)}">R${esc(race.round_number)} · ${esc(race.circuit)} · ${race.session_type==='sprint'?'Sprint':'Gara'}${race.league==='U'?'':` · Lega ${esc(race.league)}`}</option>`).join('');
-  if([...raceSelect.options].some(option=>option.value===previous))raceSelect.value=previous;
+ const seriesSelect=$('#admin-result-series');
+ const raceSelect=$('#admin-result-gp');
+ const officialSelect=$('#admin-race-select');
+ const officialEditor=$('#admin-official-race-editor');
+ const target=$('#admin-series-race-editor');
+ const officialRaces=championshipEditorRaces();
+ const independentIds=new Set(publicSeries.filter(series=>series.status==='active'&&!series.affects_championship).map(series=>String(series.id)));
+ const races=[...officialRaces,...seriesRaces.filter(race=>independentIds.has(String(race.series_id)))];
+ const series=publicSeries.filter(item=>independentIds.has(String(item.id))||officialRaces.some(race=>String(race.series_id)===String(item.id)));
+ const previousSeries=seriesSelect.value;
+ const previousRace=raceSelect.value;
+ seriesSelect.innerHTML='<option value="">Scegli una serie</option>'+series.map(item=>
+  `<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('');
+ if(series.some(item=>String(item.id)===previousSeries))seriesSelect.value=previousSeries;
+ function showRaces(restoreId=''){
+  const available=races.filter(race=>String(race.series_id)===seriesSelect.value)
+   .sort((a,b)=>a.round_number-b.round_number||a.league.localeCompare(b.league)||Number(b.session_type==='sprint')-Number(a.session_type==='sprint'));
+  raceSelect.disabled=!seriesSelect.value;
+  raceSelect.innerHTML='<option value="">Scegli una gara</option>'+available.map(race=>
+   `<option value="${esc(race.id)}">R${esc(race.round_number)} · ${esc(race.circuit)}${race.league==='U'?'':` · Lega ${esc(race.league)}`} · ${race.session_type==='sprint'?'Sprint':'Gara'}</option>`).join('');
+  if(available.some(race=>String(race.id)===restoreId))raceSelect.value=restoreId;
   showResultFields();
  }
  function showResultFields(){
-  const target=root.querySelector('[data-series-result-fields]');
-  const race=seriesRaces.find(item=>String(item.id)===raceSelect.value);
+  const race=races.find(item=>String(item.id)===raceSelect.value);
+  const isOfficial=Boolean(race&&officialRaces.includes(race));
+  officialEditor.hidden=!isOfficial;
+  target.hidden=!race||isOfficial;
   target.replaceChildren();
-  if(!race)return;
+  const nextOfficialId=isOfficial?String(race.id):'';
+  if(officialSelect.value!==nextOfficialId){
+   officialSelect.value=nextOfficialId;
+   officialSelect.dispatchEvent(new Event('change'));
+  }
+  if(!race||isOfficial)return;
   const drivers=(data.hydra_drivers||[]).filter(driver=>race.league==='U'||driver.league===race.league);
   const existing=seriesResults.filter(result=>result.race_id===race.id);
   target.innerHTML='<form><div data-result-rows></div><div class="actions"><button type="button" data-add-row>＋ Aggiungi pilota</button><button class="gold" type="submit">Pubblica risultati</button></div><p role="status"></p></form>';
@@ -101,9 +113,9 @@ function renderSeriesRaceEditor(){
    finally{button.disabled=false}
   };
  }
- seriesSelect.onchange=showRaces;
+ seriesSelect.onchange=()=>showRaces();
  raceSelect.onchange=showResultFields;
- showRaces();
+ showRaces(previousRace);
 }
 
 function renderFeaturedSeries(){
