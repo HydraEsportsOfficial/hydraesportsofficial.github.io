@@ -47,8 +47,6 @@ function calendarTeamMark(team){
  return `<span class="calendar-team-mark" role="img" aria-label="${esc(name)}" title="${esc(name)}">${hydraTeamMark(team)}</span>`;
 }
 function hydraTeamMark(team){if(!team)return '<span class="team-mini-logo wild-mark">W</span>';return `<span class="team-mini-logo ${/Ferrari|Red Bull|Cadillac/i.test(team.name)?"team-mini-logo--detailed":""} ${/Cadillac/i.test(team.name)?"team-mini-logo--cadillac":""}" style="--team-accent:${hydraTeamColor(team.name)}"><img src="${hydraTeamLogo(team.name)}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.hidden=false"><b hidden>${esc(team.name.slice(0,2).toUpperCase())}</b></span>`}
-const honourIcons={1:'🥇',2:'🥈',3:'🥉',team:'🏆'};
-function honourIcon(slot){return honourIcons[slot==='team'?slot:slot[1]];}
 function honourCategory(slot){
  if(slot==='team')return 'Campione Costruttori';
  const league=slot[0]==='U'?'Griglia unica':'Lega '+slot[0];
@@ -63,19 +61,19 @@ function honoursFor(record,team=false){
   .map(([slot,id])=>{
    const teamAtAward=series.medal_teams?.[slot];
    const teamLabel=String(teamAtAward?.driver_id)===String(id)?teamAtAward.name:'';
-   return {icon:honourIcon(slot),label:[series.name,honourCategory(slot),teamLabel].filter(Boolean).join(' · '),official:series.affects_championship};
+   return {mark:Object.hasOwn(trophyMarks,slot)?slot:'U'+slot[1],label:[series.name,honourCategory(slot),teamLabel].filter(Boolean).join(' · '),official:series.affects_championship};
   }));
 }
 function honourSummary(awards){
- return [true,false].map(official=>Object.values(honourIcons).map(icon=>{
-  const count=awards.filter(award=>award.icon===icon&&Boolean(award.official)===official).length;
-  return count?icon+(count>1?'×'+count:''):'';
+ return [true,false].map(official=>['A1','B1','U1','U2','U3','team'].map(mark=>{
+  const count=awards.filter(award=>award.mark===mark&&Boolean(award.official)===official).length;
+  return count?awardMark(mark)+(count>1?'×'+count:''):'';
  }).filter(Boolean).join(' ')).filter(Boolean).join(' · ');
 }
 function honourBadges(awards){
  if(!awards.length)return '';
  const summary=honourSummary(awards);
- return `<details class="honour-badge"><summary aria-label="Piazzamenti nell’Albo d’oro">${summary}</summary><ul>${awards.map(award=>`<li>${award.icon} ${esc(award.label)}</li>`).join('')}</ul></details>`;
+ return `<details class="honour-badge"><summary aria-label="Piazzamenti nell’Albo d’oro">${summary}</summary><ul>${awards.map(award=>`<li>${awardMark(award.mark,36,true)} ${esc(award.label)}</li>`).join('')}</ul></details>`;
 }
 function hydraStandingsTable(rows,isDrivers){if(!rows.length)return '<p class="empty">Nessun dato ancora pubblicato.</p>';const leaderPoints=Math.max(...rows.map(x=>Number(isDrivers?x.driver.points:x.team.points)||0));return `<div class="standings-scroll"><table class="hydra-standings"><thead><tr><th>POS</th><th>${isDrivers?'PILOTA / SCUDERIA':'SCUDERIA'}</th><th>PUNTI</th></tr></thead><tbody>${rows.map(x=>{const name=isDrivers?x.driver.gamertag:x.team.name;const t=x.team;return `<tr><td><span class="standings-rank ${x.rank<=3?'podium-rank':''}">${x.rank}</span></td><td>${isDrivers?`<button type="button" class="standing-identity" data-profile-id="${esc(x.driver.id)}">${hydraTeamMark(t)}<span><strong>${esc(name)}</strong><small>${esc(t?.name||'WILD')}</small></span></button>`:`<div class="standing-identity">${hydraTeamMark(t)}<strong>${esc(name)}</strong></div>`}</td><td class="standing-points">${Number(isDrivers?x.driver.points:x.team.points)||0}${x.rank>1?` <span class="standing-gap">(-${Math.max(0,leaderPoints-(Number(isDrivers?x.driver.points:x.team.points)||0))})</span>`:""}</td></tr>`}).join('')}</tbody></table></div>`}
 function openDriverProfile(id){const d=(data.hydra_drivers||[]).find(x=>String(x.id)===String(id));if(!d)return;const races=data.hydra_races||[],results=(data.hydra_results||[]).filter(r=>String(r.driver_id)===String(id)),official=results.filter(r=>races.some(g=>String(g.id)===String(r.race_id)&&g.status==='official'));const team=(data.hydra_teams||[]).find(t=>String(t.id)===String(d.team_id));const points=official.reduce((n,r)=>n+(Number(r.points)||0),0);const placed=official.filter(r=>r.status==='classified'&&Number(r.finishing_position)>0);const wins=placed.filter(r=>Number(r.finishing_position)===1).length,podiums=placed.filter(r=>Number(r.finishing_position)<=3).length,best=placed.length?Math.min(...placed.map(r=>Number(r.finishing_position))):null;const allDrivers=(data.hydra_drivers||[]).filter(x=>x.league===d.league).map(x=>({id:x.id,pts:(data.hydra_results||[]).filter(r=>String(r.driver_id)===String(x.id)&&races.some(g=>String(g.id)===String(r.race_id)&&g.status==='official')).reduce((n,r)=>n+Number(r.points||0),0)})).sort((x,y)=>y.pts-x.pts);const position=allDrivers.findIndex(x=>String(x.id)===String(d.id))+1;const poles=official.filter(r=>Number(r.qualifying_position)===1).length,fastLaps=official.filter(r=>r.fastest_lap===true||String(r.fastest_lap)==='true').length;const allPoints=results.filter(r=>races.some(g=>String(g.id)===String(r.race_id)&&g.status==='official')).reduce((n,r)=>n+(Number(r.points)||0),0);const stats=[['Punti Campionato',points],['Posizione in Campionato',position+'°'],['Gare Disputate',new Set(official.filter(r=>r.status!=='dns').map(r=>r.race_id)).size],['Vittorie Totali',wins],['Podi',podiums],['Miglior Piazzamento',best?best+'°':'—'],['Pole Position',poles],['Giri Veloci',fastLaps],['Punti Totali',allPoints]];$('#driver-profile-content').innerHTML=`<div class="profile-heading">${hydraTeamMark(team)}<div><div class="eyebrow">HYDRA ESPORTS · LEGA ${esc(d.league)}</div><h2 id="profile-name">${esc(d.gamertag)}</h2>${honourBadges(honoursFor(d))}<p>${esc(team?.name||'Pilota WILD')}</p></div></div><div class="profile-stats">${stats.map(([label,value])=>`<div><strong>${esc(value)}</strong><small>${esc(label)}</small></div>`).join('')}</div><h3>Storico gare</h3><div class="profile-results">${official.sort((x,y)=>{const a=races.find(g=>String(g.id)===String(x.race_id)),b=races.find(g=>String(g.id)===String(y.race_id));return (b?.round_number||0)-(a?.round_number||0)}).map(r=>{const race=races.find(g=>String(g.id)===String(r.race_id));const historic=(data.hydra_teams||[]).find(t=>String(t.id)===String(r.team_id));return `<div class="profile-result"><span><strong>R${esc(race?.round_number||'—')} · ${esc(race?.circuit||'GP')}</strong><small>${esc(historic?.name||'WILD')} · ${esc(r.status||'—')}</small></span><span>${r.finishing_position?esc(r.finishing_position)+'°':'—'} <b>${Number(r.points)||0} pt</b></span></div>`}).join('')||'<p class="empty">Nessuna gara ufficiale registrata.</p>'}</div>`;$('#driver-profile-overlay').hidden=false;document.body.classList.add('profile-open');$('.profile-close').focus();celebrateSeriesWinner($('#driver-profile-content'),d,data.hydra_drivers,publicSeries,seriesRaces)}
@@ -869,7 +867,7 @@ function renderHonoursEditor(series){
   const recipient=series.honours?.[slot];
   const savedTeam=series.medal_teams?.[slot];
   const selectedTeam=String(savedTeam?.driver_id)===String(recipient)?savedTeam?.team_id:null;
-  return `<label class="field">${honourIcon(slot)} ${honourCategory(slot)}
+  return `<label class="field">${awardMark(slot,28,true)} ${honourCategory(slot)}
    <select name="${slot}"><option value="">Da assegnare</option>${[...candidates]
     .sort((a,b)=>label(a).localeCompare(label(b),'it'))
     .map(record=>`<option value="${esc(record.id)}" ${String(recipient)===String(record.id)?'selected':''}>${esc(label(record))}</option>`).join('')}</select></label>
