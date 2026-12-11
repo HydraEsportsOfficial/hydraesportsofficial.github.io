@@ -1,4 +1,4 @@
-function hydraTeamLogo(name){const logos={"Alpine": "alpine", "Aston Martin": "astonmartin", "Audi": "audi", "Cadillac": "cadillac", "Ferrari": "ferrari", "Haas": "haas", "McLaren": "mclaren", "Mercedes": "mercedes", "Racing Bulls": "racingbulls", "Red Bull": "redbullracing", "Williams": "williams"};const key=Object.keys(logos).find(k=>name.includes(k));if(!key)return '';const slug=logos[key];return `https://media.formula1.com/image/upload/common/f1/2026/${slug}/2026${slug}logo.svg`}
+function hydraTeamLogo(name){const logos={"Alpine": "alpine", "Aston Martin": "astonmartin", "Audi": "audi", "Cadillac": "cadillac", "Ferrari": "ferrari", "Haas": "haas", "McLaren": "mclaren", "Mercedes": "mercedes", "Racing Bulls": "racingbulls", "Red Bull": "redbullracing", "Williams": "williams"};const key=Object.keys(logos).find(k=>name.includes(k));if(!key)return '';const slug=logos[key];return `assets/team-logos/${slug}.png`}
 'use strict';
 // Publishable API key only. Never place a service_role/secret key in browser code.
 const URL_BASE='https://wgjdhdssiveqedluktwi.supabase.co';
