@@ -4,10 +4,16 @@ const trophyMarks = {
  team: ['costruttori', 'Campione Costruttori']
 };
 
-function awardMark(slot, height = 28, decorative = false) {
+function awardMark(slot, height = 28, decorative = false, altText = null) {
  const trophy = Object.hasOwn(trophyMarks, slot) ? trophyMarks[slot] : null;
  if (!trophy) return ['🥇', '🥈', '🥉'][Number(slot[1]) - 1] || '';
  const [file, label] = trophy;
  const width = Math.round(height * (slot === 'team' ? 120 : 128) / 192);
- return `<img src="assets/trophies/${file}.png" width="${width}" height="${height}" alt="${decorative?'':label}" style="object-fit:contain;vertical-align:middle" decoding="async">`;
+ return `<img src="assets/trophies/${file}.png" width="${width}" height="${height}" alt="${decorative?'':altText??label}" style="object-fit:contain;vertical-align:middle" decoding="async">`;
+}
+
+function standingTrophy(league) {
+ if (league === 'team') return ' ' + awardMark('team', 32, false, 'Primo posto Costruttori');
+ if (league !== 'A' && league !== 'B') return '';
+ return ' ' + awardMark(league + '1', 32, false, 'Primo posto Lega ' + league);
 }

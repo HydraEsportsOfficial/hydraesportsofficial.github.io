@@ -1,13 +1,15 @@
 'use strict';
 
 function seriesStandings(races){
- const official=new Set(races.filter(race=>race.status==='official').map(race=>String(race.id)));
+ const official=new Map(races.filter(race=>race.status==='official').map(race=>[String(race.id),race]));
+ const leagues=new Map();
  const scores=new Map();
  for(const result of [...seriesResults,...(data.hydra_results||[])]){
   if(!official.has(String(result.race_id)))continue;
+  leagues.set(result.driver_id,official.get(String(result.race_id)).league);
   scores.set(result.driver_id,(scores.get(result.driver_id)||0)+(Number(result.points)||0));
  }
- const rows=[...scores].map(([id,points])=>({name:nameOf('hydra_drivers',id),points}))
+ const rows=[...scores].map(([id,points])=>({name:nameOf('hydra_drivers',id),points,league:leagues.get(id)}))
   .sort((a,b)=>b.points-a.points||a.name.localeCompare(b.name,'it'));
  if(!rows.length)return '<p class="empty">La classifica sarà disponibile dopo la pubblicazione dei primi risultati ufficiali.</p>';
  const teamScores=new Map();
@@ -16,8 +18,13 @@ function seriesStandings(races){
   teamScores.set(result.team_id,(teamScores.get(result.team_id)||0)+(Number(result.points)||0));
  }
  const constructors=[...teamScores].map(([id,points])=>[nameOf('hydra_teams',id),points]).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'it'));
- const drivers=grid(['Pos.','Pilota','Punti'],rows.map((row,index)=>[index+1,row.name,row.points]));
- return drivers+(constructors.length?'<h4>Classifica Costruttori</h4>'+grid(['Pos.','Scuderia','Punti'],constructors.map(([name,points],index)=>[index+1,name,points])):'');
+ const firstByLeague=new Map();
+ rows.forEach(({league},index)=>{if(!firstByLeague.has(league))firstByLeague.set(league,index);});
+ const drivers=grid(['Pos.','Pilota','Punti'],rows.map((row,index)=>[index+1,row.name,row.points]),index=>{
+  const league=rows[index].league;
+  return firstByLeague.get(league)===index?standingTrophy(league):'';
+ });
+ return drivers+(constructors.length?'<h4>Classifica Costruttori</h4>'+grid(['Pos.','Scuderia','Punti'],constructors.map(([name,points],index)=>[index+1,name,points]),index=>index===0?standingTrophy('team'):''):'');
 }
 
 function seriesRaceDetails(race,attendance){
