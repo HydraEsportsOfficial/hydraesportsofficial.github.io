@@ -13,7 +13,7 @@ function awardMark(slot, height = 28, decorative = false, altText = null) {
 }
 
 function standingTrophy(league) {
- if (league === 'team') return ' ' + awardMark('team', 32, false, 'Primo posto Costruttori');
+ if (league === 'team') return ' ' + awardMark('team', 48, false, 'Primo posto Costruttori');
  if (league !== 'A' && league !== 'B') return '';
- return ' ' + awardMark(league + '1', 32, false, 'Primo posto Lega ' + league);
+ return ' ' + awardMark(league + '1', 48, false, 'Primo posto Lega ' + league);
 }
