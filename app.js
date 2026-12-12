@@ -919,7 +919,9 @@ function renderSeriesEditor(series){
  const lifecycle=$('#admin-series-actions');
  lifecycle.hidden=!series;
  if(series){
-  lifecycle.querySelector('[data-series-action="activate"]').hidden=series.status!=='draft';
+  const activate=lifecycle.querySelector('[data-series-action="activate"]');
+  activate.hidden=!['draft','archived'].includes(series.status);
+  activate.textContent=series.status==='archived'?'Riattiva serie':'Attiva serie';
   lifecycle.querySelector('[data-series-action="feature"]').hidden=series.status!=='active'||series.featured;
   lifecycle.querySelector('[data-series-action="archive"]').hidden=series.status!=='active';
   lifecycle.querySelector('[data-series-action="draft"]').hidden=series.status!=='active'||series.original_championship||
