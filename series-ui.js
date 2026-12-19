@@ -91,28 +91,7 @@ function renderSeriesRaceEditor(){
  showRaces(previousRace);
 }
 
-function renderFeaturedSeries(){
- const featured=publicSeries.find(item=>item.featured&&!item.original_championship);
- const home=$('#home');
- const main=home.querySelector('.home-grid');
- let panel=$('#featured-series-home');
- if(!featured){
-  if(panel)panel.hidden=true;
-  if(main)main.hidden=false;
-  return;
- }
- if(!panel){
-  panel=document.createElement('section');
-  panel.id='featured-series-home';
-  panel.className='panel standings-card';
-  if(main)main.before(panel);
-  else home.append(panel);
- }
- if(main)main.hidden=true;
- const races=seriesRaces.filter(race=>String(race.series_id)===String(featured.id));
- const next=races.find(race=>race.session_type!=='sprint'&&race.status==='scheduled'&&!deadlinePassed(race));
- panel.innerHTML=`<h3 class="standings-card-title">${esc(featured.name)}</h3>
-  ${next?`<p>Prossimo GP · ${esc(next.circuit)} · ${esc(calendarDate(next.race_date))}</p>`:''}
-  ${seriesStandings(races)}`;
- panel.hidden=false;
+function featuredActiveSeries(){
+ return publicSeries.find(series=>series.status==='active'&&series.featured)||
+  publicSeries.find(series=>series.status==='active')||null;
 }

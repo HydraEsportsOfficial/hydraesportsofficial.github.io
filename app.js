@@ -265,7 +265,6 @@ async function renderCalendarPreviews(){
    const series=extra.find(item=>String(item.id)===String(race.series_id));
    return series&&race.session_type!=='sprint'?[{...race,series_name:series.name}]:[];
   })];
-  renderFeaturedSeries();
   const menu=$('#calendar-series-switch');
   const active=$('#calendar-current-series');
   const standingsMenu=$('#standings-series-switch');
@@ -288,7 +287,11 @@ async function renderCalendarPreviews(){
   }
   const names=[...groups.keys()];
   const seriesByName=name=>extra.find(item=>item.name===name);
-  const previous=menu.querySelector('[aria-pressed="true"]')?.dataset.calendarPreview;
+  const previous=menu.querySelector('[aria-pressed="true"]')?.dataset.seriesName;
+  const featured=featuredActiveSeries();
+  const featuredKey=String(featured?.id??'');
+  const sameFeatured=menu.dataset.featuredSeries===featuredKey;
+  menu.dataset.featuredSeries=featuredKey;
   root.innerHTML=[...groups].map(([name,races],index)=>{
    const byRound=new Map();
    for(const race of races){
@@ -337,7 +340,7 @@ async function renderCalendarPreviews(){
     <div class="calendar-grid">${cards.join('')}</div>
    </section>`;
   }).join('');
-  const choices=[original?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" aria-pressed="false">${esc(name)}</button>`).join('');
+  const choices=[original?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" data-series-name="${esc(name)}" aria-pressed="false">${esc(name)}${(index===0?original:seriesByName(name))?.status==='archived'?' · Archivio':''}</button>`).join('');
   menu.innerHTML=choices;
   standingsMenu.innerHTML=choices;
   const buttons=[...menu.querySelectorAll('button'),...standingsMenu.querySelectorAll('button')];
@@ -361,9 +364,10 @@ async function renderCalendarPreviews(){
    });
   }
   buttons.forEach(button=>button.onclick=()=>select(Number(button.dataset.calendarPreview)));
-  const previousIndex=Number(previous??-1);
-  const featuredIndex=names.findIndex(name=>seriesByName(name)?.featured);
-  select(previous==null?featuredIndex:previousIndex>=0&&previousIndex<panels.length?previousIndex:-1);
+  const previousIndex=previous===(original?.name||'Stagione 1')?-1:names.indexOf(previous);
+  const previousAvailable=previous===(original?.name||'Stagione 1')||previousIndex>=0;
+  const featuredIndex=featured?.original_championship?-1:names.indexOf(featured?.name);
+  select(sameFeatured&&previousAvailable?previousIndex:featuredIndex);
   root.querySelectorAll('[data-series-attendance]').forEach(button=>button.onclick=()=>{
    const ids=button.dataset.seriesAttendance.split(',');
    const races=seriesRaces.filter(race=>ids.includes(String(race.id)));
