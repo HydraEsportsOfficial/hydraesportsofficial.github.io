@@ -893,6 +893,17 @@ body:has(.page.active)::after{
 #standings-series-switch[hidden],#standings-preview-series[hidden]{display:none!important}
 #standings-series-switch:not([hidden]){display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 #standings-series-switch button{flex:1 1 135px}
+@media (max-width: 760px) {
+  #standings-series-results table { min-width: 0; }
+  #standings-series-results :is(th, td) { padding-inline: 10px; }
+  #standings-series-results :is(th, td):first-child,
+  #standings-series-results :is(th, td):last-child {
+    width: 1%;
+    white-space: nowrap;
+  }
+  #standings-series-results :is(th, td):nth-child(2) { overflow-wrap: anywhere; }
+  #standings-series-results :is(th, td):last-child { text-align: right; }
+}
 #home .home-grid[hidden],#admin-series-actions[hidden],#admin-series-actions button[hidden]{display:none!important}
 .series-calendar-preview .calendar-card form{grid-column:1/-1;padding:12px}
 #admin-series-race-editor>.panel{padding:14px}
