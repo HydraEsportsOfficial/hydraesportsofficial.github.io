@@ -30,7 +30,7 @@ async function loadSeriesData(){
  const original=publicSeries.find(item=>item.original_championship);
  if(original)data.hydra_races=seriesRaces.filter(race=>String(race.series_id)===String(original.id));
 }
-async function load(){try{await Promise.all(tables.map(async t=>data[t]=await request(`/rest/v1/${t}?select=*&order=${t==='hydra_team_power_units'?'team_id.asc,slot.asc':t==='hydra_attendance'?'race_id.asc,driver_id.asc':t==='hydra_attendance_settings'?'race_id.asc':'id.asc'}`)));await loadSeriesData();if(token){try{await loadAdminSeries(seriesRaces)}catch(e){$('#admin-series-status').textContent=e.message}}render();renderAttendance();void renderCalendarPreviews();if(token){renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}}catch(e){console.error(e);if($('#stat-drivers')) $('#stat-drivers').textContent='!';$('#standings-table').innerHTML=`<p class="empty">Impossibile caricare i dati: ${esc(e.message)}</p>`}}
+async function load(){try{await Promise.all(tables.map(async t=>data[t]=await request(`/rest/v1/${t}?select=*&order=${t==='hydra_team_power_units'?'team_id.asc,slot.asc':t==='hydra_attendance'?'race_id.asc,driver_id.asc':t==='hydra_attendance_settings'?'race_id.asc':'id.asc'}`)));await loadSeriesData();renderSeriesStandingsSelector();if(token){try{await loadAdminSeries(seriesRaces)}catch(e){$('#admin-series-status').textContent=e.message}}render();renderAttendance();void renderCalendarPreviews();if(token){renderAdmin();renderAttendanceAdmin();renderRosterAdmin()}}catch(e){console.error(e);if($('#stat-drivers')) $('#stat-drivers').textContent='!';$('#standings-table').innerHTML=`<p class="empty">Impossibile caricare i dati: ${esc(e.message)}</p>`}}
 function grid(head,rows,positionMark=()=>''){if(!rows.length)return '<p class="empty">Nessun dato ancora pubblicato.</p>';return `<table><thead><tr>${head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((row,index)=>`<tr>${row.map((v,column)=>`<td>${esc(v)}${column===0?positionMark(index):''}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function hydraTeamColor(name){const n=String(name||'').toLowerCase();if(n.includes('ferrari'))return '#e8002d';if(n.includes('mclaren'))return '#ff8700';if(n.includes('mercedes'))return '#8ce0d4';if(n.includes('red bull')&&!n.includes('racing bulls'))return '#3671c6';if(n.includes('racing bulls'))return '#5a9ce4';if(n.includes('williams'))return '#00a3e0';if(n.includes('aston martin'))return '#229971';if(n.includes('alpine'))return '#f39ac5';if(n.includes('haas'))return '#d9dce2';if(n.includes('audi'))return '#f04d55';if(n.includes('cadillac'))return '#a78bfa';return '#d4b474'}
 const calendarFastLapIcon = '<span class="calendar-fastest-lap" role="img" aria-label="Giro veloce" title="Giro veloce"></span>';
@@ -267,16 +267,10 @@ async function renderCalendarPreviews(){
   })];
   const menu=$('#calendar-series-switch');
   const active=$('#calendar-current-series');
-  const standingsMenu=$('#standings-series-switch');
-  const standingsCurrent=$('#standings-current-series');
-  const standingsPreview=$('#standings-preview-series');
   if(!rows.length){
    root.hidden=true;
    menu.hidden=true;
    active.hidden=false;
-   standingsMenu.hidden=true;
-   standingsCurrent.hidden=false;
-   standingsPreview.hidden=true;
    return;
   }
   const original=publicSeries.find(item=>item.original_championship);
@@ -342,20 +336,13 @@ async function renderCalendarPreviews(){
   }).join('');
   const choices=[original?.name||'Stagione 1',...names].map((name,index)=>`<button type="button" data-calendar-preview="${index-1}" data-series-name="${esc(name)}" aria-pressed="false">${esc(name)}${(index===0?original:seriesByName(name))?.status==='archived'?' · Archivio':''}</button>`).join('');
   menu.innerHTML=choices;
-  standingsMenu.innerHTML=choices;
-  const buttons=[...menu.querySelectorAll('button'),...standingsMenu.querySelectorAll('button')];
+  const buttons=[...menu.querySelectorAll('button')];
   const panels=[...root.querySelectorAll('[data-preview-index]')];
   function select(index){
    const viewingPreview=index>=0;
    if(viewingPreview)$('#calendar-close')?.click();
    active.hidden=viewingPreview;
    root.hidden=!viewingPreview;
-   standingsCurrent.hidden=viewingPreview;
-   standingsPreview.hidden=!viewingPreview;
-   if(viewingPreview){
-    standingsPreview.querySelector('h3').textContent=names[index];
-    $('#standings-series-results').innerHTML=seriesStandings([...groups.get(names[index]),...seriesRaces.filter(race=>race.session_type==='sprint'&&String(race.series_id)===String(seriesByName(names[index])?.id))]);
-   }
    panels.forEach((panel,i)=>{panel.hidden=i!==index;});
    buttons.forEach(button=>{
     const selected=Number(button.dataset.calendarPreview)===index;
@@ -374,7 +361,6 @@ async function renderCalendarPreviews(){
    if(races.length)openCalendarAttendanceModal(races[0].round_number,races);
   });
   menu.hidden=false;
-  standingsMenu.hidden=false;
  }catch(error){console.warn('Anteprima serie non disponibile',error);}
 }
 function circuitCountryLabel(circuit, uppercase=false){

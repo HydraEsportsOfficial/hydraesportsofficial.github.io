@@ -95,3 +95,36 @@ function featuredActiveSeries(){
  return publicSeries.find(series=>series.status==='active'&&series.featured)||
   publicSeries.find(series=>series.status==='active')||null;
 }
+
+function renderSeriesStandingsSelector(){
+ const menu=$('#standings-series-switch');
+ const originalPanel=$('#standings-current-series');
+ const seriesPanel=$('#standings-preview-series');
+ const results=$('#standings-series-results');
+ const featured=featuredActiveSeries();
+ const featuredId=String(featured?.id??'');
+ const selectedId=menu.dataset.featuredSeries===featuredId?menu.dataset.selectedSeries:null;
+ const defaultSeries=featured||publicSeries.find(series=>series.original_championship)||publicSeries[0];
+ function show(series){
+  const showOriginal=!series||series.original_championship;
+  originalPanel.hidden=!showOriginal;
+  seriesPanel.hidden=showOriginal;
+  if(!showOriginal){
+   seriesPanel.querySelector('h3').textContent=series.name;
+   results.innerHTML=seriesStandings(seriesRaces.filter(race=>String(race.series_id)===String(series.id)));
+  }
+  menu.dataset.selectedSeries=String(series?.id??'');
+  menu.querySelectorAll('button').forEach(button=>{
+   const selected=button.dataset.standingsSeries===menu.dataset.selectedSeries;
+   button.classList.toggle('selected',selected);
+   button.setAttribute('aria-pressed',String(selected));
+  });
+ }
+ menu.dataset.featuredSeries=featuredId;
+ menu.innerHTML=publicSeries.map(series=>`<button type="button" data-standings-series="${esc(series.id)}" aria-pressed="false">${esc(series.name)}${series.status==='archived'?' · Archivio':''}</button>`).join('');
+ menu.querySelectorAll('button').forEach(button=>{
+  button.onclick=()=>show(publicSeries.find(series=>String(series.id)===button.dataset.standingsSeries));
+ });
+ menu.hidden=publicSeries.length<2;
+ show(publicSeries.find(series=>String(series.id)===selectedId)||defaultSeries);
+}
