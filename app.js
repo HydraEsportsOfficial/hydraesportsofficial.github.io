@@ -259,7 +259,10 @@ function calendarFlagImages(circuits){
 async function renderCalendarPreviews(){
  const root=$('#calendar-previews');
  try{
-  const drafts=await request('/rest/v1/rpc/hydra_calendar_previews');
+  const drafts=await request('/rest/v1/rpc/hydra_calendar_previews').catch(error=>{
+   console.warn('Bozze del calendario non disponibili',error);
+   return [];
+  });
   const extra=publicSeries.filter(item=>!item.original_championship);
   const rows=[...drafts.map(race=>({...race,status:'scheduled'})),...seriesRaces.flatMap(race=>{
    const series=extra.find(item=>String(item.id)===String(race.series_id));

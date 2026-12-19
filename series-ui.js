@@ -31,8 +31,8 @@ function seriesRaceDetails(race,attendance){
  const results=[...seriesResults,...(data.hydra_results||[])].filter(result=>String(result.race_id)===String(race.id)).sort((a,b)=>(a.position??a.finishing_position??999)-(b.position??b.finishing_position??999));
  if(race.status==='official'){
   return results.length?grid(['Pos.','Pilota','Punti'],results.map(result=>{
-   const details=result.details;
-   const position=details?(details.status==='classified'?details.finishing_position:details.status.toUpperCase()):result.position??result.finishing_position;
+   const {status,finishing_position}=result.details||{};
+   const position=status==='classified'?finishing_position:status?status.toUpperCase():result.position??result.finishing_position;
    return [position??'—',nameOf('hydra_drivers',result.driver_id),result.points];
   })):'';
  }
