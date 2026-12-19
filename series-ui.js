@@ -27,19 +27,6 @@ function seriesStandings(races){
  return drivers+(constructors.length?'<h4>Classifica Costruttori</h4>'+grid(['Pos.','Scuderia','Punti'],constructors.map(([name,points],index)=>[index+1,name,points]),index=>index===0?standingTrophy('team'):''):'');
 }
 
-function seriesRaceDetails(race,attendance){
- const results=[...seriesResults,...(data.hydra_results||[])].filter(result=>String(result.race_id)===String(race.id)).sort((a,b)=>(a.position??a.finishing_position??999)-(b.position??b.finishing_position??999));
- if(race.status==='official'){
-  return results.length?grid(['Pos.','Pilota','Punti'],results.map(result=>{
-   const {status,finishing_position}=result.details||{};
-   const position=status==='classified'?finishing_position:status?status.toUpperCase():result.position??result.finishing_position;
-   return [position??'—',nameOf('hydra_drivers',result.driver_id),result.points];
-  })):'';
- }
- if(!attendance)return '';
- return `<div class="calendar-card-foot">${deadlinePassed(race)?'Consulta presenze':'Conferma presenza'} <span aria-hidden="true">↗</span></div>`;
-}
-
 function raceAffectsChampionship(race){
  return publicSeries.some(series=>String(series.id)===String(race.series_id)&&series.affects_championship);
 }
@@ -53,7 +40,7 @@ function raceEditorResults(race){
  if(raceAffectsChampionship(race))return (data.hydra_results||[]).filter(row=>String(row.race_id)===String(race.id))
   .sort((a,b)=>(a.finishing_position??999)-(b.finishing_position??999));
  return seriesResults.filter(row=>String(row.race_id)===String(race.id)).sort((a,b)=>a.position-b.position)
-  .map(row=>({status:'classified',finishing_position:row.position,...row.details,driver_id:row.driver_id}));
+  .map(row=>({status:'classified',finishing_position:row.position,...row.details,driver_id:row.driver_id,race_id:row.race_id,points:row.points}));
 }
 
 function renderSeriesRaceEditor(){
